@@ -1,0 +1,6 @@
+# Salin menjadi android/key.properties lalu isi. JANGAN commit key.properties maupun file .jks.
+storePassword=ISI_PASSWORD_KEYSTORE
+keyPassword=ISI_PASSWORD_KEY
+keyAlias=upload
+# Path relatif terhadap folder android/app, atau path absolut.
+storeFile=/home/USER/keys/catatin-upload.jks

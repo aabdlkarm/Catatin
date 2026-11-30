@@ -1,0 +1,122 @@
+import 'dart:ui' show PathMetric;
+
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/format.dart';
+import '../../../core/ui/app_card.dart';
+import '../../../core/ui/icon_tile.dart';
+import '../../../core/ui/theme/catatin_colors.dart';
+import '../../courses/domain/course.dart';
+import '../../tasks/domain/task.dart';
+
+/// Kartu agenda (UI-CAL-3) untuk matkul atau tugas.
+class AgendaCard extends StatelessWidget {
+  const AgendaCard.course(Course this.course, {super.key}) : task = null;
+
+  const AgendaCard.task(Task this.task, {super.key}) : course = null;
+
+  final Course? course;
+  final Task? task;
+
+  @override
+  Widget build(BuildContext context) {
+    final cc = context.cc;
+    final text = Theme.of(context).textTheme;
+    final c = course;
+    final t = task;
+    final (IconTile tile, String title, String meta) = c != null
+        ? (
+            IconTile(icon: Icons.schedule_rounded, color: Color(c.color)),
+            c.name,
+            [
+              '${formatMinute(c.startMinute)}–${formatMinute(c.endMinute)}',
+              if (c.room != null) c.room!,
+              if (c.lecturer != null) c.lecturer!,
+            ].join(' · '),
+          )
+        : (
+            IconTile(icon: Icons.checklist_rounded, color: cc.yellow),
+            t!.title,
+            'Tugas · ${DateFormat('HH:mm').format(t.dueAt!)}',
+          );
+    return AppCard(
+      child: Row(
+        children: [
+          tile,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.labelLarge!.copyWith(
+                    decoration: t != null && t.isDone ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodySmall),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Kartu kosong bergaris putus-putus: "Tidak ada jadwal atau tugas."
+class EmptyAgendaCard extends StatelessWidget {
+  const EmptyAgendaCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final cc = context.cc;
+    return CustomPaint(
+      painter: _DashedRRectPainter(color: cc.border, radius: 18),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            IconTile(icon: Icons.calendar_month_rounded, color: cc.primarySoft, iconColor: cc.primaryStrong, size: 40),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Tidak ada jadwal atau tugas.',
+                style: Theme.of(context).textTheme.bodyMedium!.copyWith(color: cc.textSecondary),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedRRectPainter extends CustomPainter {
+  const _DashedRRectPainter({required this.color, required this.radius});
+
+  final Color color;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final path = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)));
+    const dash = 6.0, gap = 4.0;
+    for (final PathMetric m in path.computeMetrics()) {
+      for (var d = 0.0; d < m.length; d += dash + gap) {
+        canvas.drawPath(m.extractPath(d, d + dash), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedRRectPainter old) => old.color != color || old.radius != radius;
+}

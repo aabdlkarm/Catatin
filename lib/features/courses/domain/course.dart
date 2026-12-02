@@ -38,6 +38,8 @@ class Course {
     required this.startMinute,
     required this.endMinute,
     required this.color,
+    this.absentCount = 0,
+    this.maxAbsences,
   });
 
   final String id;
@@ -53,6 +55,12 @@ class Course {
   final int endMinute;
   final int color;
 
+  /// Jumlah ketidakhadiran (tidak masuk).
+  final int absentCount;
+
+  /// Batas maksimal ketidakhadiran (opsional).
+  final int? maxAbsences;
+
   factory Course.fromJson(Map<String, dynamic> j) => Course(
     id: j['id'] as String,
     name: j['name'] as String,
@@ -62,6 +70,8 @@ class Course {
     startMinute: (j['start_minute'] as num).toInt(),
     endMinute: (j['end_minute'] as num).toInt(),
     color: (j['color'] as num).toInt().toUnsigned(32),
+    absentCount: (j['absent_count'] as num?)?.toInt() ?? 0,
+    maxAbsences: (j['max_absences'] as num?)?.toInt(),
   );
 
   CourseDraft toDraft() => CourseDraft(
@@ -72,22 +82,37 @@ class Course {
     startMinute: startMinute,
     endMinute: endMinute,
     color: color,
+    absentCount: absentCount,
+    maxAbsences: maxAbsences,
   );
 
   @override
   bool operator ==(Object other) =>
       other is Course &&
-      other.id == id &&
-      other.name == name &&
-      other.lecturer == lecturer &&
-      other.room == room &&
-      other.dayOfWeek == dayOfWeek &&
-      other.startMinute == startMinute &&
-      other.endMinute == endMinute &&
-      other.color == color;
+          other.id == id &&
+          other.name == name &&
+          other.lecturer == lecturer &&
+          other.room == room &&
+          other.dayOfWeek == dayOfWeek &&
+          other.startMinute == startMinute &&
+          other.endMinute == endMinute &&
+          other.color == color &&
+          other.absentCount == absentCount &&
+          other.maxAbsences == maxAbsences;
 
   @override
-  int get hashCode => Object.hash(id, name, lecturer, room, dayOfWeek, startMinute, endMinute, color);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    lecturer,
+    room,
+    dayOfWeek,
+    startMinute,
+    endMinute,
+    color,
+    absentCount,
+    maxAbsences,
+  );
 }
 
 class CourseDraft {
@@ -99,6 +124,8 @@ class CourseDraft {
     required this.startMinute,
     required this.endMinute,
     required this.color,
+    this.absentCount = 0,
+    this.maxAbsences,
   });
 
   final String name;
@@ -108,6 +135,30 @@ class CourseDraft {
   final int startMinute;
   final int endMinute;
   final int color;
+  final int absentCount;
+  final int? maxAbsences;
+
+  CourseDraft copyWith({
+    String? name,
+    String? lecturer,
+    String? room,
+    int? dayOfWeek,
+    int? startMinute,
+    int? endMinute,
+    int? color,
+    int? absentCount,
+    int? maxAbsences,
+  }) => CourseDraft(
+    name: name ?? this.name,
+    lecturer: lecturer ?? this.lecturer,
+    room: room ?? this.room,
+    dayOfWeek: dayOfWeek ?? this.dayOfWeek,
+    startMinute: startMinute ?? this.startMinute,
+    endMinute: endMinute ?? this.endMinute,
+    color: color ?? this.color,
+    absentCount: absentCount ?? this.absentCount,
+    maxAbsences: maxAbsences ?? this.maxAbsences,
+  );
 
   Map<String, dynamic> toJson() => {
     'name': name.trim(),
@@ -117,5 +168,7 @@ class CourseDraft {
     'start_minute': startMinute,
     'end_minute': endMinute,
     'color': color.toSigned(32),
+    'absent_count': absentCount,
+    'max_absences': maxAbsences,
   };
 }

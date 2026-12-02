@@ -65,6 +65,14 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: '/login', pageBuilder: (c, s) => materialPage(s, const LoginScreen())),
+      fullScreen(
+        '/courses',
+            (_) => const CourseListScreen(),
+        routes: [
+          fullScreen('new', (_) => const CourseFormScreen()),
+          fullScreen(':id', (s) => CourseFormScreen(courseId: s.pathParameters['id'])),
+        ],
+      ),
       StatefulShellRoute.indexedStack(
         pageBuilder: (c, s, shell) => materialPage(s, HomeShell(shell: shell)),
         branches: [
@@ -81,7 +89,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   fullScreen(
                     'courses',
-                    (_) => const CourseListScreen(),
+                        (_) => const CourseListScreen(),
                     routes: [
                       fullScreen('new', (_) => const CourseFormScreen()),
                       fullScreen(':id', (s) => CourseFormScreen(courseId: s.pathParameters['id'])),

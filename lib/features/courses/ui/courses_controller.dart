@@ -26,6 +26,22 @@ class CoursesController extends AsyncNotifier<List<Course>> {
     ref.invalidateSelf();
   }
 
+  Future<void> incrementAbsence(String id) async {
+    final list = state.value ?? const [];
+    final course = list.where((c) => c.id == id).firstOrNull;
+    if (course == null) return;
+    await _repo.update(id, course.toDraft().copyWith(absentCount: course.absentCount + 1));
+    ref.invalidateSelf();
+  }
+
+  Future<void> decrementAbsence(String id) async {
+    final list = state.value ?? const [];
+    final course = list.where((c) => c.id == id).firstOrNull;
+    if (course == null || course.absentCount <= 0) return;
+    await _repo.update(id, course.toDraft().copyWith(absentCount: course.absentCount - 1));
+    ref.invalidateSelf();
+  }
+
   Future<void> remove(String id) async {
     await _repo.delete(id);
     ref.invalidateSelf();
@@ -47,7 +63,7 @@ String? sanitizeCourseId(AsyncValue<List<Course>> courses, String? id) {
 }
 
 /// Peta id → Course untuk menampilkan nama matkul di fitur lain.
-final courseByIdProvider = Provider<Map<String, Course>>((ref) {
+final courseByIdProvider = Provider((ref) {
   final list = ref.watch(coursesControllerProvider).value ?? const [];
   return {for (final c in list) c.id: c};
 });

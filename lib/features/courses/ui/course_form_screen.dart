@@ -26,16 +26,22 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
   final _name = TextEditingController();
   final _lecturer = TextEditingController();
   final _room = TextEditingController();
+  final _maxAbsences = TextEditingController();
   int _day = 1;
   int _start = 8 * 60;
   int _end = 9 * 60 + 40;
   int _color = courseColors.first;
+  int _absentCount = 0;
 
   /// Warna tersimpan dari luar palet (mis. palet v1); tetap bisa dipilih.
   int? _legacyColor;
   bool _saving = false;
   bool _loaded = false;
   String? _timeError;
+
+  static const _surfaceCard = Color(0xFFFFFFFF);
+  static const _borderSubtle = Color(0xFFE7E4F5);
+  static const _primary100 = Color(0xFFECE8FF);
 
   bool get _isEdit => widget.courseId != null;
 
@@ -51,6 +57,8 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
     _start = c.startMinute;
     _end = c.endMinute;
     _color = c.color;
+    _absentCount = c.absentCount;
+    _maxAbsences.text = c.maxAbsences?.toString() ?? '';
     if (!courseColors.contains(c.color)) _legacyColor = c.color;
   }
 
@@ -59,6 +67,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
     _name.dispose();
     _lecturer.dispose();
     _room.dispose();
+    _maxAbsences.dispose();
     super.dispose();
   }
 
@@ -82,6 +91,10 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
     final validTime = _end > _start;
     setState(() => _timeError = validTime ? null : 'Jam selesai harus setelah jam mulai');
     if (!validForm || !validTime || _saving) return;
+
+    final rawMax = _maxAbsences.text.trim();
+    final parsedMax = rawMax.isEmpty ? null : int.tryParse(rawMax);
+
     final draft = CourseDraft(
       name: _name.text.trim(),
       lecturer: nullIfBlank(_lecturer.text),
@@ -90,6 +103,8 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
       startMinute: _start,
       endMinute: _end,
       color: _color,
+      absentCount: _absentCount,
+      maxAbsences: parsedMax,
     );
     setState(() => _saving = true);
     try {
@@ -188,6 +203,95 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
                 child: Text(_timeError!, style: text.bodySmall!.copyWith(color: cc.red)),
               ),
             const SizedBox(height: 18),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Tidak masuk',
+                        style: text.labelLarge?.copyWith(color: cc.textPrimary, fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        height: 52,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: _surfaceCard,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: _borderSubtle),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('$_absentCount kali', style: text.bodyMedium),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _MiniCircleButton(
+                                  icon: Icons.remove_rounded,
+                                  bg: _primary100,
+                                  fg: cc.primary,
+                                  onTap: _absentCount > 0 ? () => setState(() => _absentCount--) : null,
+                                ),
+                                const SizedBox(width: 6),
+                                _MiniCircleButton(
+                                  icon: Icons.add_rounded,
+                                  bg: cc.primary,
+                                  fg: Colors.white,
+                                  onTap: () => setState(() => _absentCount++),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Batas tidak masuk',
+                        style: text.labelLarge?.copyWith(color: cc.textPrimary, fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: _maxAbsences,
+                        keyboardType: TextInputType.number,
+                        decoration: InputDecoration(
+                          filled: true,
+                          fillColor: _surfaceCard,
+                          hintText: 'Mis. 3',
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: const BorderSide(color: _borderSubtle),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide(color: cc.primary, width: 1.5),
+                          ),
+                        ),
+                        validator: (v) {
+                          final trimmed = v?.trim() ?? '';
+                          if (trimmed.isEmpty) return null;
+                          final n = int.tryParse(trimmed);
+                          if (n == null || n < 1 || n > 50) return 'Angka 1–50';
+                          return null;
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
             Text('Warna', style: text.labelLarge),
             const SizedBox(height: 4),
             Wrap(
@@ -202,6 +306,33 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniCircleButton extends StatelessWidget {
+  const _MiniCircleButton({required this.icon, required this.bg, required this.fg, required this.onTap});
+
+  final IconData icon;
+  final Color bg;
+  final Color fg;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onTap != null;
+    return Material(
+      color: enabled ? bg : bg.withValues(alpha: 0.4),
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: SizedBox(
+          width: 28,
+          height: 28,
+          child: Icon(icon, size: 16, color: enabled ? fg : fg.withValues(alpha: 0.4)),
         ),
       ),
     );

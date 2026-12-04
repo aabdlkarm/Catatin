@@ -38,6 +38,14 @@ class FakeFlashcardRepository implements FlashcardRepository {
     deleted.add(id);
     items.removeWhere((f) => f.id == id);
   }
+
+  @override
+  Future<void> deleteMany(Set<String> ids) async {
+    if (failWrite) throw Exception('write gagal');
+    if (ids.isEmpty) return;
+    deleted.addAll(ids);
+    items.removeWhere((f) => ids.contains(f.id));
+  }
 }
 
 Flashcard card(String id, String front, String back, {String? courseId}) =>

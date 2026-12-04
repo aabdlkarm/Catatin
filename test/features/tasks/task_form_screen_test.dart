@@ -51,7 +51,7 @@ void main() {
     await t.tap(find.text('Pilih deadline'));
     await t.pumpAndSettle();
     expect(find.text('Sel, 24 Nov 23:30'), findsOneWidget);
-    await t.tap(find.text('Tanpa mata kuliah'));
+    await t.tap(find.text('Pilih mata kuliah'));
     await t.pumpAndSettle();
     await t.tap(find.text('Kalkulus').last);
     await t.pumpAndSettle();

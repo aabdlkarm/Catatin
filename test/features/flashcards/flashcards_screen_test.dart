@@ -1,9 +1,9 @@
+import 'package:catatin_app/core/riverpod.dart';
 import 'package:catatin_app/features/courses/domain/course.dart';
 import 'package:catatin_app/features/courses/domain/course_repository.dart';
 import 'package:catatin_app/features/flashcards/domain/flashcard_repository.dart';
 import 'package:catatin_app/features/flashcards/ui/flashcards_controller.dart';
 import 'package:catatin_app/features/flashcards/ui/flashcards_screen.dart';
-import 'package:catatin_app/core/riverpod.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -54,15 +54,48 @@ void main() {
     expect(find.text('Gaya'), findsOneWidget);
   });
 
-  testWidgets('long-press → konfirmasi Hapus', (t) async {
-    final fake = await pump(t, [card('f1', 'Limit', 'x')]);
+  testWidgets('long-press masuk mode pilih dan hapus banyak kartu sekaligus', (t) async {
+    final fake = await pump(t, [
+      card('f1', 'Limit', 'x'),
+      card('f2', 'Gaya', 'y'),
+      card('f3', 'Usaha', 'z'),
+    ]);
     await t.longPress(find.text('Limit'));
     await t.pumpAndSettle();
-    expect(find.text('Hapus kartu?'), findsOneWidget);
+    expect(find.text('1 dipilih'), findsOneWidget);
+    expect(find.text('Pilih semua'), findsOneWidget);
+
+    await t.tap(find.text('Gaya'));
+    await t.pumpAndSettle();
+    expect(find.text('2 dipilih'), findsOneWidget);
+
     await t.tap(find.text('Hapus'));
     await t.pumpAndSettle();
-    expect(fake.deleted, ['f1']);
+    expect(find.text('Hapus 2 kartu?'), findsOneWidget);
+
+    await t.tap(find.text('Hapus').last);
+    await t.pumpAndSettle();
+    expect(fake.deleted, ['f1', 'f2']);
     expect(find.text('Limit'), findsNothing);
+    expect(find.text('Gaya'), findsNothing);
+    expect(find.text('Usaha'), findsOneWidget);
+  });
+
+  testWidgets('tombol Pilih, Pilih semua, dan Batal pilih', (t) async {
+    await pump(t, [card('f1', 'Limit', 'x'), card('f2', 'Gaya', 'y')]);
+    await t.tap(find.text('Pilih'));
+    await t.pumpAndSettle();
+    expect(find.text('0 dipilih'), findsOneWidget);
+
+    await t.tap(find.text('Pilih semua'));
+    await t.pumpAndSettle();
+    expect(find.text('2 dipilih'), findsOneWidget);
+    expect(find.text('Batal semua'), findsOneWidget);
+
+    await t.tap(find.byTooltip('Batal pilih'));
+    await t.pumpAndSettle();
+    expect(find.text('2 dipilih'), findsNothing);
+    expect(find.text('Pilih'), findsOneWidget);
   });
 
   testWidgets('filter ke matkul yang sudah terhapus diabaikan', (t) async {

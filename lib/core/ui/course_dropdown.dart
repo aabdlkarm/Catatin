@@ -13,11 +13,6 @@ class CourseDropdown extends ConsumerWidget {
 
   static const _addNewSentinel = '__add_new_course__';
 
-  // Token Catatin — Foundations (Swatches.png)
-  static const _surfaceCard = Color(0xFFFFFFFF);
-  static const _borderSubtle = Color(0xFFE7E4F5);
-  static const _accentRed = Color(0xFFC93432);
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cc = context.cc;
@@ -49,17 +44,17 @@ class CourseDropdown extends ConsumerWidget {
         DropdownButtonFormField<String?>(
           key: ValueKey('${current}_${courses.length}'),
           initialValue: current,
-          dropdownColor: _surfaceCard,
+          dropdownColor: cc.card,
           icon: Icon(Icons.keyboard_arrow_down_rounded, color: cc.textSecondary),
           hint: Text('Pilih mata kuliah', style: text.bodyMedium?.copyWith(color: cc.textSecondary)),
           decoration: InputDecoration(
             filled: true,
-            fillColor: _surfaceCard,
+            fillColor: cc.card,
             hintText: 'Pilih mata kuliah',
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: _borderSubtle, width: 1),
+              borderSide: BorderSide(color: cc.border, width: 1),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
@@ -67,11 +62,11 @@ class CourseDropdown extends ConsumerWidget {
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: _accentRed, width: 1.5),
+              borderSide: BorderSide(color: cc.red, width: 1.5),
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: _accentRed, width: 1.5),
+              borderSide: BorderSide(color: cc.red, width: 1.5),
             ),
           ),
           items: [

@@ -9,6 +9,11 @@ class CatatinApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return MaterialApp.router(title: 'Catatin', theme: buildTheme(), routerConfig: ref.watch(routerProvider));
+    return MaterialApp.router(
+      title: 'Catatin',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(),
+      routerConfig: ref.watch(routerProvider),
+    );
   }
 }

@@ -55,21 +55,21 @@ class CourseListScreen extends ConsumerWidget {
         data: (list) => list.isEmpty
             ? const EmptyState(icon: Icons.school_rounded, message: 'Belum ada mata kuliah.')
             : ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
-          children: [
-            for (final c in list)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _CourseRow(
-                  course: c,
-                  onEdit: () => context.push('/courses/${c.id}'),
-                  onDelete: () => _delete(context, ref, c),
-                  onIncrementAbsence: () => ctrl.incrementAbsence(c.id),
-                  onDecrementAbsence: () => ctrl.decrementAbsence(c.id),
-                ),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
+                children: [
+                  for (final c in list)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _CourseRow(
+                        course: c,
+                        onEdit: () => context.push('/courses/${c.id}'),
+                        onDelete: () => _delete(context, ref, c),
+                        onIncrementAbsence: () => ctrl.incrementAbsence(c.id),
+                        onDecrementAbsence: () => ctrl.decrementAbsence(c.id),
+                      ),
+                    ),
+                ],
               ),
-          ],
-        ),
       ),
     );
   }
@@ -91,12 +91,6 @@ class _CourseRow extends StatelessWidget {
   final VoidCallback onIncrementAbsence;
   final VoidCallback onDecrementAbsence;
 
-  // Token Catatin — Foundations (Swatches.png)
-  static const _primary100 = Color(0xFFECE8FF);
-  static const _bgPage = Color(0xFFF7F5FF);
-  static const _accentRed = Color(0xFFC93432);
-  static const _dangerBg = Color(0xFFFDECEC);
-
   @override
   Widget build(BuildContext context) {
     final cc = context.cc;
@@ -106,12 +100,12 @@ class _CourseRow extends StatelessWidget {
     final hasAbsences = course.absentCount > 0;
 
     final pillBg = isDanger
-        ? _dangerBg
+        ? cc.redSoft
         : hasAbsences
-        ? _primary100
-        : _bgPage;
+        ? cc.primarySoft
+        : cc.page;
     final pillFg = isDanger
-        ? _accentRed
+        ? cc.red
         : hasAbsences
         ? cc.primary
         : cc.textSecondary;
@@ -150,7 +144,7 @@ class _CourseRow extends StatelessWidget {
               ),
               IconButton(
                 tooltip: 'Hapus',
-                icon: const Icon(Icons.delete_outline_rounded, color: _accentRed),
+                icon: Icon(Icons.delete_outline_rounded, color: cc.red),
                 onPressed: onDelete,
               ),
             ],
@@ -216,22 +210,19 @@ class _AbsenceStepButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool filled;
 
-  static const _primary100 = Color(0xFFECE8FF);
-  static const _bgPage = Color(0xFFF7F5FF);
-
   @override
   Widget build(BuildContext context) {
     final cc = context.cc;
     final enabled = onPressed != null;
     final bg = !enabled
-        ? _bgPage
+        ? cc.page
         : filled
         ? cc.primary
-        : _primary100;
+        : cc.primarySoft;
     final fg = !enabled
         ? cc.textSecondary.withValues(alpha: 0.4)
         : filled
-        ? Colors.white
+        ? cc.onPrimary
         : cc.primary;
 
     return Tooltip(

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -97,7 +99,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
                       onPressed: i == 0 ? null : () => _pages.previousPage(duration: _turn, curve: Curves.easeOut),
                     ),
                     const SizedBox(width: 16),
-                    _FlipButton(onPressed: _flip),
+                    _FlipButton(flipped: _showBack, onPressed: _flip),
                     const SizedBox(width: 16),
                     _RoundButton(
                       icon: Icons.chevron_right_rounded,
@@ -121,9 +123,14 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
   }
 }
 
-/// Kartu belajar radius 32 (UI-FC-4): depan gradien, belakang putih + border.
-class _CardFace extends StatelessWidget {
-  const _CardFace({required this.card, required this.course, required this.showBack, required this.onTap});
+/// Kartu belajar radius 32 dengan animasi flip 3D sumbu-Y (UI-FC-4).
+class _CardFace extends StatefulWidget {
+  const _CardFace({
+    required this.card,
+    required this.course,
+    required this.showBack,
+    required this.onTap,
+  });
 
   final Flashcard card;
   final Course? course;
@@ -131,73 +138,135 @@ class _CardFace extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_CardFace> createState() => _CardFaceState();
+}
+
+class _CardFaceState extends State<_CardFace> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 380),
+      value: widget.showBack ? 1.0 : 0.0,
+    );
+    _animation = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeInOutCubic,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _CardFace oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.card.id != widget.card.id) {
+      _controller.value = widget.showBack ? 1.0 : 0.0;
+    } else if (oldWidget.showBack != widget.showBack) {
+      if (widget.showBack) {
+        _controller.forward();
+      } else {
+        _controller.reverse();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cc = context.cc;
     final text = Theme.of(context).textTheme;
-    final fg = showBack ? cc.textPrimary : cc.onPrimary;
-    final muted = showBack ? cc.textSecondary : cc.onPrimary.withValues(alpha: 0.8);
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 420),
           child: GestureDetector(
-            onTap: onTap,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
-              child: Container(
-                key: ValueKey(showBack),
-                width: double.infinity,
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  gradient: showBack ? null : cc.primaryGradient,
-                  color: showBack ? cc.card : null,
-                  borderRadius: BorderRadius.circular(32),
-                  border: showBack ? Border.all(color: cc.primary, width: 2) : null,
-                  boxShadow: [showBack ? cc.cardShadow : cc.floatingShadow],
-                ),
-                child: Column(
-                  children: [
-                    Row(
+            onTap: widget.onTap,
+            child: AnimatedBuilder(
+              animation: _animation,
+              builder: (context, _) {
+                final angle = _animation.value * math.pi;
+                final isBack = angle > (math.pi / 2);
+                final displayAngle = isBack ? angle - math.pi : angle;
+                final scale = 1.0 - (0.05 * math.sin(angle));
+
+                final fg = isBack ? cc.textPrimary : cc.onPrimary;
+                final muted = isBack ? cc.textSecondary : cc.onPrimary.withValues(alpha: 0.8);
+
+                final transform = Matrix4.identity()
+                  ..setEntry(3, 2, 0.0012)
+                  ..rotateY(displayAngle)
+                  ..scaleByDouble(scale, scale, 1.0, 1.0);
+
+                return Transform(
+                  alignment: Alignment.center,
+                  transform: transform,
+                  child: Container(
+                    key: ValueKey('${widget.card.id}-$isBack'),
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      gradient: isBack ? null : cc.primaryGradient,
+                      color: isBack ? cc.card : null,
+                      borderRadius: BorderRadius.circular(32),
+                      border: isBack ? Border.all(color: cc.primary, width: 2) : null,
+                      boxShadow: [isBack ? cc.cardShadow : cc.floatingShadow],
+                    ),
+                    child: Column(
                       children: [
-                        Text(showBack ? 'BELAKANG' : 'DEPAN', style: text.labelSmall!.copyWith(color: muted)),
-                        const SizedBox(width: 12),
-                        const Spacer(),
-                        if (course != null)
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 180),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: ShapeDecoration(
-                                color: showBack ? cc.primarySoft : cc.pillOverlay,
-                                shape: const StadiumBorder(),
+                        Row(
+                          children: [
+                            Text(isBack ? 'BELAKANG' : 'DEPAN', style: text.labelSmall!.copyWith(color: muted)),
+                            const SizedBox(width: 12),
+                            const Spacer(),
+                            if (widget.course != null)
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 180),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: ShapeDecoration(
+                                    color: isBack ? cc.primarySoft : cc.pillOverlay,
+                                    shape: const StadiumBorder(),
+                                  ),
+                                  child: Text(
+                                    widget.course!.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: text.bodySmall!.copyWith(
+                                      color: isBack ? cc.primaryStrong : cc.onPrimary,
+                                    ),
+                                  ),
+                                ),
                               ),
+                          ],
+                        ),
+                        Expanded(
+                          child: Center(
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
                               child: Text(
-                                course!.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: text.bodySmall!.copyWith(color: showBack ? cc.primaryStrong : cc.onPrimary),
+                                isBack ? widget.card.back : widget.card.front,
+                                textAlign: TextAlign.center,
+                                style: text.titleLarge!.copyWith(color: fg),
                               ),
                             ),
                           ),
+                        ),
+                        Text('Ketuk untuk membalik', style: text.bodySmall!.copyWith(color: muted)),
                       ],
                     ),
-                    Expanded(
-                      child: Center(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: Text(
-                            showBack ? card.back : card.front,
-                            textAlign: TextAlign.center,
-                            style: text.titleLarge!.copyWith(color: fg),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Text('Ketuk untuk membalik', style: text.bodySmall!.copyWith(color: muted)),
-                  ],
-                ),
-              ),
+                  ),
+                );
+              },
             ),
           ),
         ),
@@ -238,8 +307,9 @@ class _RoundButton extends StatelessWidget {
 }
 
 class _FlipButton extends StatelessWidget {
-  const _FlipButton({required this.onPressed});
+  const _FlipButton({required this.flipped, required this.onPressed});
 
+  final bool flipped;
   final VoidCallback onPressed;
 
   @override
@@ -260,7 +330,12 @@ class _FlipButton extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.flip_rounded, size: 20, color: cc.onPrimary),
+                  AnimatedRotation(
+                    turns: flipped ? 0.5 : 0.0,
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeInOutCubic,
+                    child: Icon(Icons.flip_rounded, size: 20, color: cc.onPrimary),
+                  ),
                   const SizedBox(width: 8),
                   Text('Balik', style: Theme.of(context).textTheme.labelLarge!.copyWith(color: cc.onPrimary)),
                 ],

@@ -18,12 +18,18 @@ import 'study_hero.dart';
 class FlashcardsScreen extends ConsumerWidget {
   const FlashcardsScreen({super.key});
 
-  Future<void> _delete(BuildContext context, WidgetRef ref, Flashcard f) async {
-    final front = f.front.length > 120 ? '${f.front.substring(0, 120)}…' : f.front;
-    final ok = await showConfirmDialog(context, title: 'Hapus kartu?', body: front, confirmLabel: 'Hapus');
+  Future<void> _deleteSelected(BuildContext context, WidgetRef ref, Set<String> ids) async {
+    if (ids.isEmpty) return;
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Hapus ${ids.length} kartu?',
+      body: 'Kartu yang dipilih akan dihapus permanen.',
+      confirmLabel: 'Hapus',
+    );
     if (!ok) return;
     try {
-      await ref.read(flashcardsControllerProvider.notifier).remove(f.id);
+      await ref.read(flashcardsControllerProvider.notifier).removeMany(ids);
+      ref.read(flashcardSelectionProvider.notifier).clear();
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal menghapus. Coba lagi.')));
@@ -42,7 +48,19 @@ class FlashcardsScreen extends ConsumerWidget {
     final filter = sanitizeCourseId(coursesAsync, ref.watch(flashcardFilterProvider));
     final byId = ref.watch(courseByIdProvider);
     final visible = (cards.value ?? const <Flashcard>[]).where((f) => filter == null || f.courseId == filter).toList();
+    final visibleIds = visible.map((f) => f.id).toSet();
+
+    final selection = ref.watch(flashcardSelectionProvider);
+    final selectedIds = selection.selectedIds.intersection(visibleIds);
+    final isSelecting = selection.active;
+    final allSelected = visible.isNotEmpty && selectedIds.length == visible.length;
+
     void study() => context.push(filter == null ? '/flashcards/study' : '/flashcards/study?course=$filter');
+
+    void selectCourseFilter(String? courseId) {
+      ref.read(flashcardSelectionProvider.notifier).clear();
+      ref.read(flashcardFilterProvider.notifier).set(courseId);
+    }
 
     Widget chip(String label, bool selected, VoidCallback onSelected) => ChoiceChip(
       label: ConstrainedBox(
@@ -56,7 +74,9 @@ class FlashcardsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppTopBar.title('Flashcard'),
-      floatingActionButton: AppFab(tooltip: 'Tambah kartu', onPressed: () => context.push('/flashcards/new')),
+      floatingActionButton: isSelecting
+          ? null
+          : AppFab(tooltip: 'Tambah kartu', onPressed: () => context.push('/flashcards/new')),
       body: cards.when(
         loading: () => const SkeletonList(),
         error: (_, _) => ErrorRetry(onRetry: () => ref.invalidate(flashcardsControllerProvider)),
@@ -68,12 +88,71 @@ class FlashcardsScreen extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
                 child: Row(
                   children: [
-                    chip('Semua', filter == null, () => ref.read(flashcardFilterProvider.notifier).set(null)),
+                    chip('Semua', filter == null, () => selectCourseFilter(null)),
                     for (final c in courses) ...[
                       const SizedBox(width: 8),
-                      chip(c.name, filter == c.id, () => ref.read(flashcardFilterProvider.notifier).set(c.id)),
+                      chip(c.name, filter == c.id, () => selectCourseFilter(c.id)),
                     ],
                   ],
+                ),
+              ),
+            if (isSelecting)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: cc.card,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: cc.border),
+                    boxShadow: [cc.cardShadow],
+                  ),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Batal pilih',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => ref.read(flashcardSelectionProvider.notifier).clear(),
+                        icon: Icon(Icons.close_rounded, color: cc.textPrimary),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          '${selectedIds.length} dipilih',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.labelLarge!.copyWith(color: cc.textPrimary),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          final notifier = ref.read(flashcardSelectionProvider.notifier);
+                          if (allSelected) {
+                            notifier.enter();
+                          } else {
+                            notifier.selectAll(visibleIds);
+                          }
+                        },
+                        child: Text(
+                          allSelected ? 'Batal semua' : 'Pilih semua',
+                          style: text.labelLarge!.copyWith(color: cc.primaryStrong),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: cc.redSoft,
+                          foregroundColor: cc.red,
+                          disabledBackgroundColor: cc.border,
+                          disabledForegroundColor: cc.textSecondary,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        ),
+                        onPressed: selectedIds.isEmpty ? null : () => _deleteSelected(context, ref, selectedIds),
+                        icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                        label: const Text('Hapus'),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             Expanded(
@@ -82,13 +161,28 @@ class FlashcardsScreen extends ConsumerWidget {
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, kNavClearance + 64),
                       children: [
-                        StudyHero(
-                          count: visible.length,
-                          courseName: filter == null ? null : byId[filter]?.name,
-                          onTap: study,
+                        if (!isSelecting) ...[
+                          StudyHero(
+                            count: visible.length,
+                            courseName: filter == null ? null : byId[filter]?.name,
+                            onTap: study,
+                          ),
+                          const SizedBox(height: 24),
+                        ],
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: SectionHeader(title: 'Semua kartu', meta: '${visible.length} kartu'),
+                            ),
+                            if (!isSelecting)
+                              TextButton.icon(
+                                onPressed: () => ref.read(flashcardSelectionProvider.notifier).enter(),
+                                icon: Icon(Icons.checklist_rounded, size: 18, color: cc.primaryStrong),
+                                label: Text('Pilih', style: text.labelLarge!.copyWith(color: cc.primaryStrong)),
+                              ),
+                          ],
                         ),
-                        const SizedBox(height: 24),
-                        SectionHeader(title: 'Semua kartu', meta: '${visible.length} kartu'),
                         const SizedBox(height: 10),
                         GridView(
                           shrinkWrap: true,
@@ -105,13 +199,32 @@ class FlashcardsScreen extends ConsumerWidget {
                               FlashTile(
                                 card: f,
                                 course: f.courseId == null ? null : byId[f.courseId],
-                                onTap: study,
-                                onLongPress: () => _delete(context, ref, f),
+                                selectionMode: isSelecting,
+                                selected: selectedIds.contains(f.id),
+                                onTap: () {
+                                  if (isSelecting) {
+                                    ref.read(flashcardSelectionProvider.notifier).toggle(f.id);
+                                  } else {
+                                    study();
+                                  }
+                                },
+                                onLongPress: () {
+                                  final notifier = ref.read(flashcardSelectionProvider.notifier);
+                                  if (isSelecting) {
+                                    notifier.toggle(f.id);
+                                  } else {
+                                    notifier.enter(f.id);
+                                  }
+                                },
                               ),
                           ],
                         ),
                         const SizedBox(height: 12),
-                        Text('Tahan kartu untuk menghapus.', textAlign: TextAlign.center, style: text.bodySmall),
+                        Text(
+                          'Tahan kartu atau ketuk Pilih untuk menghapus banyak.',
+                          textAlign: TextAlign.center,
+                          style: text.bodySmall,
+                        ),
                       ],
                     ),
             ),

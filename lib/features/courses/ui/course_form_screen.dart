@@ -39,10 +39,6 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
   bool _loaded = false;
   String? _timeError;
 
-  static const _surfaceCard = Color(0xFFFFFFFF);
-  static const _borderSubtle = Color(0xFFE7E4F5);
-  static const _primary100 = Color(0xFFECE8FF);
-
   bool get _isEdit => widget.courseId != null;
 
   void _fill(List<Course> courses) {
@@ -219,9 +215,9 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
                         height: 52,
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         decoration: BoxDecoration(
-                          color: _surfaceCard,
+                          color: cc.card,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: _borderSubtle),
+                          border: Border.all(color: cc.border),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -232,7 +228,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
                               children: [
                                 _MiniCircleButton(
                                   icon: Icons.remove_rounded,
-                                  bg: _primary100,
+                                  bg: cc.primarySoft,
                                   fg: cc.primary,
                                   onTap: _absentCount > 0 ? () => setState(() => _absentCount--) : null,
                                 ),
@@ -240,7 +236,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
                                 _MiniCircleButton(
                                   icon: Icons.add_rounded,
                                   bg: cc.primary,
-                                  fg: Colors.white,
+                                  fg: cc.onPrimary,
                                   onTap: () => setState(() => _absentCount++),
                                 ),
                               ],
@@ -266,12 +262,12 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
                         keyboardType: TextInputType.number,
                         decoration: InputDecoration(
                           filled: true,
-                          fillColor: _surfaceCard,
+                          fillColor: cc.card,
                           hintText: 'Mis. 3',
                           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(16),
-                            borderSide: const BorderSide(color: _borderSubtle),
+                            borderSide: BorderSide(color: cc.border),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(16),

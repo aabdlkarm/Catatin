@@ -26,4 +26,10 @@ class LocalFlashcardRepository implements FlashcardRepository {
 
   @override
   Future<void> delete(String id) => _store.updateList(_name, (rows) => rows.where((r) => r['id'] != id).toList());
+
+  @override
+  Future<void> deleteMany(Set<String> ids) async {
+    if (ids.isEmpty) return;
+    await _store.updateList(_name, (rows) => rows.where((r) => !ids.contains(r['id'])).toList());
+  }
 }

@@ -12,12 +12,29 @@ void main() {
       'start_minute': 480,
       'end_minute': 580,
       'color': -16776961,
+      'absent_count': 2,
+      'max_absences': 4,
     });
     expect(c.startMinute, 480);
     expect(c.endMinute, 580);
     expect(c.room, 'A1');
     expect(c.lecturer, isNull);
     expect(c.color, 0xFF0000FF); // int32 dari Postgres dinormalisasi ke ARGB unsigned
+    expect(c.absentCount, 2);
+    expect(c.maxAbsences, 4);
+  });
+
+  test('Course.fromJson default absensi saat field kosong', () {
+    final c = Course.fromJson({
+      'id': 'c1',
+      'name': 'Kalkulus',
+      'day_of_week': 1,
+      'start_minute': 480,
+      'end_minute': 580,
+      'color': 0xFF6C52E7,
+    });
+    expect(c.absentCount, 0);
+    expect(c.maxAbsences, isNull);
   });
 
   test('CourseDraft.toJson trim dan kosong jadi null', () {
@@ -39,6 +56,33 @@ void main() {
         'start_minute': 480,
         'end_minute': 580,
         'color': 0,
+        'absent_count': 0,
+        'max_absences': null,
+      },
+    );
+  });
+
+  test('CourseDraft.toJson menyimpan absentCount dan maxAbsences', () {
+    expect(
+      const CourseDraft(
+        name: 'Algoritma',
+        dayOfWeek: 3,
+        startMinute: 600,
+        endMinute: 700,
+        color: 0xFF6C52E7,
+        absentCount: 1,
+        maxAbsences: 3,
+      ).toJson(),
+      {
+        'name': 'Algoritma',
+        'lecturer': null,
+        'room': null,
+        'day_of_week': 3,
+        'start_minute': 600,
+        'end_minute': 700,
+        'color': 0xFF6C52E7.toSigned(32),
+        'absent_count': 1,
+        'max_absences': 3,
       },
     );
   });

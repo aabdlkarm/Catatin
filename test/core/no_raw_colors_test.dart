@@ -7,9 +7,12 @@ void main() {
     final offenders = Directory('lib/features')
         .listSync(recursive: true)
         .whereType<File>()
-        .where((f) => f.path.contains('/ui/') && f.path.endsWith('.dart'))
+        .where((f) {
+          final path = f.path.replaceAll(r'\', '/');
+          return path.contains('/ui/') && path.endsWith('.dart');
+        })
         .where((f) => RegExp(r'Color\(0x|\bColors\.(?!transparent)').hasMatch(f.readAsStringSync()))
-        .map((f) => f.path)
+        .map((f) => f.path.replaceAll(r'\', '/'))
         .toList();
     expect(offenders, isEmpty);
   });
@@ -18,9 +21,12 @@ void main() {
     final offenders = Directory('lib/core/ui')
         .listSync(recursive: true)
         .whereType<File>()
-        .where((f) => f.path.endsWith('.dart') && !f.path.contains('/theme/'))
+        .where((f) {
+          final path = f.path.replaceAll(r'\', '/');
+          return path.endsWith('.dart') && !path.contains('/theme/');
+        })
         .where((f) => RegExp(r'Color\(0x|\bColors\.(?!transparent)').hasMatch(f.readAsStringSync()))
-        .map((f) => f.path)
+        .map((f) => f.path.replaceAll(r'\', '/'))
         .toList();
     expect(offenders, isEmpty);
   });

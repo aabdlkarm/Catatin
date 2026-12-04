@@ -9,6 +9,7 @@ abstract class FlashcardRepository {
   Future<List<Flashcard>> fetchAll();
   Future<void> add(FlashcardDraft d);
   Future<void> delete(String id);
+  Future<void> deleteMany(Set<String> ids);
 }
 
 final flashcardRepositoryProvider = Provider<FlashcardRepository>(

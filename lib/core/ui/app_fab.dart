@@ -17,8 +17,10 @@ class AppFab extends StatelessWidget {
   Widget build(BuildContext context) {
     final cc = context.cc;
     final radius = BorderRadius.circular(18);
+    final rawInset = MediaQuery.viewPaddingOf(context).bottom;
+    final bottomInset = rawInset > 48 ? rawInset : 48.0;
     return Padding(
-      padding: EdgeInsets.only(bottom: aboveNav ? kNavClearance - 16 : 0),
+      padding: EdgeInsets.only(bottom: aboveNav ? bottomInset + kNavClearance - 4 : 0),
       child: Tooltip(
         message: tooltip,
         child: DecoratedBox(

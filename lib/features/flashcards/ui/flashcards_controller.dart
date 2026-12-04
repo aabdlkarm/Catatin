@@ -22,6 +22,12 @@ class FlashcardsController extends AsyncNotifier<List<Flashcard>> {
     await _repo.delete(id);
     ref.invalidateSelf();
   }
+
+  Future<void> removeMany(Set<String> ids) async {
+    if (ids.isEmpty) return;
+    await _repo.deleteMany(ids);
+    ref.invalidateSelf();
+  }
 }
 
 final flashcardsControllerProvider = AsyncNotifierProvider<FlashcardsController, List<Flashcard>>(
@@ -41,3 +47,51 @@ class FlashcardFilter extends Notifier<String?> {
 }
 
 final flashcardFilterProvider = NotifierProvider<FlashcardFilter, String?>(FlashcardFilter.new);
+
+class FlashcardSelectionState {
+  const FlashcardSelectionState({this.active = false, this.selectedIds = const {}});
+
+  final bool active;
+  final Set<String> selectedIds;
+}
+
+class FlashcardSelectionNotifier extends Notifier<FlashcardSelectionState> {
+  @override
+  FlashcardSelectionState build() {
+    ref.watch(currentUserIdProvider);
+    return const FlashcardSelectionState();
+  }
+
+  void enter([String? initialId]) {
+    state = FlashcardSelectionState(
+      active: true,
+      selectedIds: initialId == null ? {} : {initialId},
+    );
+  }
+
+  void toggle(String id) {
+    final next = {...state.selectedIds};
+    if (!next.remove(id)) {
+      next.add(id);
+    }
+    state = FlashcardSelectionState(
+      active: next.isNotEmpty,
+      selectedIds: next,
+    );
+  }
+
+  void selectAll(Iterable<String> ids) {
+    state = FlashcardSelectionState(
+      active: true,
+      selectedIds: ids.toSet(),
+    );
+  }
+
+  void clear() {
+    state = const FlashcardSelectionState();
+  }
+}
+
+final flashcardSelectionProvider = NotifierProvider<FlashcardSelectionNotifier, FlashcardSelectionState>(
+  FlashcardSelectionNotifier.new,
+);

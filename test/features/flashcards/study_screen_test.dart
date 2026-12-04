@@ -45,6 +45,21 @@ void main() {
     expect(find.text('Depan 1'), findsOneWidget);
   });
 
+  testWidgets('animasi flip berpindah sisi di pertengahan durasi', (t) async {
+    await pump(t, courseId: 'c1');
+    await t.tap(find.text('Depan 1'));
+    // Mulai frame animasi flip
+    await t.pump();
+    // 100ms dari 380ms (sebelum titik tengah 190ms), masih sisi depan
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('DEPAN'), findsOneWidget);
+    // Total 250ms (melewati titik tengah 190ms), sudah berganti ke sisi belakang
+    await t.pump(const Duration(milliseconds: 150));
+    expect(find.text('BELAKANG'), findsOneWidget);
+    await t.pumpAndSettle();
+    expect(find.text('Belakang 1'), findsOneWidget);
+  });
+
   testWidgets('geser ke kartu berikutnya, sisi kembali ke depan', (t) async {
     await pump(t, courseId: 'c1');
     await t.tap(find.text('Depan 1'));

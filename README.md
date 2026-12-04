@@ -5,8 +5,9 @@
 **Catatin** adalah aplikasi Android (Flutter) untuk membantu mahasiswa mengatur kegiatan kuliah dari satu tempat:
 
 - **Tugas**: catat tugas beserta tenggat dan mata kuliahnya, tandai selesai, dan lihat ringkasannya.
-- **Kalender & jadwal kuliah**: atur mata kuliah (dosen, ruang, hari, jam) dan lihat agenda harian bersama tenggat tugas.
-- **Flashcard**: buat kartu tanya-jawab per mata kuliah, lalu belajar lewat mode *study* (balik kartu).
+- **Mata kuliah & absensi**: atur jadwal mata kuliah (dosen, ruang, hari, jam), tambah mata kuliah baru langsung dari dropdown form, serta catat jumlah ketidakhadiran (*tidak masuk*) beserta batas maksimalnya.
+- **Kalender & jadwal kuliah**: lihat agenda harian bersama tenggat tugas.
+- **Flashcard**: buat kartu tanya-jawab per mata kuliah, pilih banyak kartu sekaligus (*multiselect*) untuk hapus massal, lalu belajar lewat mode *study* dengan animasi flip kartu 3D.
 - **Catatan**: tulis catatan dan kaitkan dengan mata kuliah.
 - **Profil**: ubah nama dan foto profil, lalu keluar.
 
@@ -58,15 +59,16 @@ test/
 
 1. **Mulai**: saat belum masuk, router mengarahkan ke `/login`. Tombol "Mulai" langsung membuat sesi lokal.
 2. **Beranda**: setelah masuk, pengguna tiba di tab **Tugas** (`/tasks`). Navigasi bawah berisi 5 tab: Tugas, Kalender, Flashcard, Catatan, Profil.
-3. **Form & editor** (tambah tugas, mata kuliah, flashcard, catatan, mode belajar) dibuka sebagai layar penuh di atas tab.
+3. **Form & editor** (tambah tugas, mata kuliah, flashcard, catatan, mode belajar) dibuka sebagai layar penuh di atas tab. Mata kuliah baru juga bisa ditambahkan langsung lewat dropdown mata kuliah di form.
 4. **Keluar** dari Profil menghapus sesi (data tetap ada di perangkat), dan router otomatis kembali ke `/login`.
 
 | Rute | Layar |
 |---|---|
 | `/login` | Layar pembuka (tombol Mulai) |
 | `/tasks`, `/tasks/new` | Daftar tugas, tambah tugas |
-| `/calendar`, `/calendar/courses`, `/calendar/courses/new`, `/calendar/courses/:id` | Kalender, daftar & form mata kuliah |
-| `/flashcards`, `/flashcards/new`, `/flashcards/study?course=` | Daftar kartu, tambah kartu, mode belajar |
+| `/courses`, `/courses/new`, `/courses/:id` | Daftar mata kuliah & catatan absensi, form mata kuliah |
+| `/calendar` | Kalender agenda harian & tenggat tugas |
+| `/flashcards`, `/flashcards/new`, `/flashcards/study?course=` | Daftar kartu (mendukung pilih banyak untuk hapus massal), tambah kartu, mode belajar |
 | `/notes`, `/notes/new`, `/notes/:id` | Daftar catatan, editor |
 | `/profile` | Profil |
 

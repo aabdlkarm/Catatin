@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/courses/ui/courses_controller.dart';
 import 'theme/catatin_colors.dart';
+import '../l10n/strings.dart';
 
 class CourseDropdown extends ConsumerWidget {
   const CourseDropdown({super.key, this.value, required this.onChanged});
@@ -17,6 +18,7 @@ class CourseDropdown extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cc = context.cc;
     final text = Theme.of(context).textTheme;
+    final s = context.s;
     final courses = ref.watch(coursesControllerProvider).value ?? const [];
     // Nilai yang sudah tidak ada (matkul terhapus) diperlakukan sebagai kosong.
     final current = courses.any((c) => c.id == value) ? value : null;
@@ -27,14 +29,14 @@ class CourseDropdown extends ConsumerWidget {
         Row(
           children: [
             Text(
-              'Mata kuliah',
+              s.course,
               style: text.labelLarge?.copyWith(color: cc.textPrimary, fontWeight: FontWeight.w600),
             ),
             const Spacer(),
             GestureDetector(
               onTap: () => context.push('/courses'),
               child: Text(
-                'Atur & absensi',
+                s.manageCourses,
                 style: text.labelSmall?.copyWith(color: cc.primary, fontWeight: FontWeight.w600),
               ),
             ),
@@ -46,11 +48,11 @@ class CourseDropdown extends ConsumerWidget {
           initialValue: current,
           dropdownColor: cc.card,
           icon: Icon(Icons.keyboard_arrow_down_rounded, color: cc.textSecondary),
-          hint: Text('Pilih mata kuliah', style: text.bodyMedium?.copyWith(color: cc.textSecondary)),
+          hint: Text(s.chooseCourse, style: text.bodyMedium?.copyWith(color: cc.textSecondary)),
           decoration: InputDecoration(
             filled: true,
             fillColor: cc.card,
-            hintText: 'Pilih mata kuliah',
+            hintText: s.chooseCourse,
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
@@ -72,7 +74,7 @@ class CourseDropdown extends ConsumerWidget {
           items: [
             DropdownMenuItem<String?>(
               value: null,
-              child: Text('Pilih mata kuliah', style: TextStyle(color: cc.textSecondary)),
+              child: Text(s.chooseCourse, style: TextStyle(color: cc.textSecondary)),
             ),
             for (final c in courses) DropdownMenuItem<String?>(value: c.id, child: Text(c.name)),
             DropdownMenuItem<String?>(
@@ -82,7 +84,7 @@ class CourseDropdown extends ConsumerWidget {
                   Icon(Icons.add_circle_outline_rounded, size: 18, color: cc.primary),
                   const SizedBox(width: 8),
                   Text(
-                    'Tambah mata kuliah baru',
+                    s.addNewCourse,
                     style: TextStyle(color: cc.primary, fontWeight: FontWeight.w600),
                   ),
                 ],

@@ -15,6 +15,7 @@ import '../../tasks/ui/tasks_controller.dart';
 import '../domain/calendar_entries.dart';
 import 'agenda_card.dart';
 import 'calendar_card.dart';
+import '../../../core/l10n/strings.dart';
 
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
@@ -45,19 +46,20 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   Widget build(BuildContext context) {
     final courses = ref.watch(coursesControllerProvider);
     final tasks = ref.watch(tasksControllerProvider);
+    final s = context.s;
     return Scaffold(
       appBar: AppTopBar.title(
-        'Kalender',
+        s.calendar,
         actions: [
           TopBarAction(
             icon: Icons.format_list_bulleted_rounded,
-            tooltip: 'Daftar mata kuliah',
+            tooltip: s.courseList,
             onPressed: () => context.push('/calendar/courses'),
           ),
         ],
       ),
       floatingActionButton: AppFab(
-        tooltip: 'Tambah mata kuliah',
+        tooltip: s.addCourse,
         onPressed: () => context.push('/calendar/courses/new'),
       ),
       body: (courses.hasError || tasks.hasError)
@@ -93,7 +95,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           onWeekMode: (week) => setState(() => _weekMode = week),
         ),
         const SizedBox(height: 24),
-        SectionHeader(title: DateFormat('EEEE, d MMMM', 'id_ID').format(_selected), meta: '${entries.length} agenda'),
+        SectionHeader(
+          title: DateFormat('EEEE, d MMMM', context.s.dateLocale).format(_selected),
+          meta: context.s.agendaCount(entries.length),
+        ),
         const SizedBox(height: 10),
         if (entries.isEmpty) const EmptyAgendaCard(),
         for (final e in entries)

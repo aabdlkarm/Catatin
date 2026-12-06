@@ -12,9 +12,10 @@ import '../../../core/ui/theme/catatin_colors.dart';
 import '../../../core/ui/top_bar.dart';
 import '../domain/course.dart';
 import 'courses_controller.dart';
+import '../../../core/l10n/strings.dart';
 
-String courseSchedule(Course c) => [
-  '${dayNames[c.dayOfWeek - 1]} · ${formatMinute(c.startMinute)}–${formatMinute(c.endMinute)}',
+String courseSchedule(Course c, [S? strings]) => [
+  '${(strings ?? S.current).dayNames[c.dayOfWeek - 1]} · ${formatMinute(c.startMinute)}–${formatMinute(c.endMinute)}',
   if (c.room != null) c.room!,
 ].join(' · ');
 
@@ -24,16 +25,16 @@ class CourseListScreen extends ConsumerWidget {
   Future<void> _delete(BuildContext context, WidgetRef ref, Course c) async {
     final ok = await showConfirmDialog(
       context,
-      title: 'Hapus mata kuliah?',
-      body: 'Tugas, flashcard, dan catatan terkait tidak ikut terhapus.',
-      confirmLabel: 'Hapus',
+      title: context.s.deleteCourseTitle,
+      body: context.s.deleteCourseBody,
+      confirmLabel: context.s.delete,
     );
     if (!ok) return;
     try {
       await ref.read(coursesControllerProvider.notifier).remove(c.id);
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal menghapus. Coba lagi.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.s.deleteFailed)));
       }
     }
   }
@@ -43,9 +44,9 @@ class CourseListScreen extends ConsumerWidget {
     final courses = ref.watch(coursesControllerProvider);
     final ctrl = ref.read(coursesControllerProvider.notifier);
     return Scaffold(
-      appBar: AppTopBar.back('Mata Kuliah'),
+      appBar: AppTopBar.back(context.s.courses),
       floatingActionButton: AppFab(
-        tooltip: 'Tambah mata kuliah',
+        tooltip: context.s.addCourse,
         aboveNav: false,
         onPressed: () => context.push('/courses/new'),
       ),
@@ -53,7 +54,7 @@ class CourseListScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => ErrorRetry(onRetry: () => ref.invalidate(coursesControllerProvider)),
         data: (list) => list.isEmpty
-            ? const EmptyState(icon: Icons.school_rounded, message: 'Belum ada mata kuliah.')
+            ? EmptyState(icon: Icons.school_rounded, message: context.s.noCourses)
             : ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
                 children: [
@@ -109,9 +110,8 @@ class _CourseRow extends StatelessWidget {
         : hasAbsences
         ? cc.primary
         : cc.textSecondary;
-    final absenceLabel = max != null
-        ? 'Tidak masuk · ${course.absentCount}/$max'
-        : 'Tidak masuk · ${course.absentCount}x';
+    final s = context.s;
+    final absenceLabel = s.absences(course.absentCount, max);
 
     return AppCard(
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
@@ -133,17 +133,17 @@ class _CourseRow extends StatelessWidget {
                   children: [
                     Text(course.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.labelLarge),
                     const SizedBox(height: 2),
-                    Text(courseSchedule(course), maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodySmall),
+                    Text(courseSchedule(course, s), maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodySmall),
                   ],
                 ),
               ),
               IconButton(
-                tooltip: 'Ubah',
+                tooltip: s.edit,
                 icon: Icon(Icons.edit_outlined, color: cc.textSecondary),
                 onPressed: onEdit,
               ),
               IconButton(
-                tooltip: 'Hapus',
+                tooltip: s.delete,
                 icon: Icon(Icons.delete_outline_rounded, color: cc.red),
                 onPressed: onDelete,
               ),
@@ -177,13 +177,13 @@ class _CourseRow extends StatelessWidget {
                 ),
                 const Spacer(),
                 _AbsenceStepButton(
-                  tooltip: 'Kurangi tidak masuk',
+                  tooltip: s.decAbsence,
                   icon: Icons.remove_rounded,
                   onPressed: hasAbsences ? onDecrementAbsence : null,
                 ),
                 const SizedBox(width: 8),
                 _AbsenceStepButton(
-                  tooltip: 'Tambah tidak masuk',
+                  tooltip: s.incAbsence,
                   icon: Icons.add_rounded,
                   filled: true,
                   onPressed: onIncrementAbsence,

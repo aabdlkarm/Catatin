@@ -7,6 +7,7 @@ import '../../../core/validation.dart';
 import '../../courses/ui/courses_controller.dart';
 import '../domain/flashcard.dart';
 import 'flashcards_controller.dart';
+import '../../../core/l10n/strings.dart';
 
 class FlashcardFormScreen extends ConsumerStatefulWidget {
   const FlashcardFormScreen({super.key});
@@ -45,7 +46,7 @@ class _FlashcardFormScreenState extends ConsumerState<FlashcardFormScreen> {
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal menyimpan. Coba lagi.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.s.saveFailed)));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -54,9 +55,10 @@ class _FlashcardFormScreenState extends ConsumerState<FlashcardFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.s;
     return FormScaffold(
-      title: 'Kartu Baru',
-      submitLabel: 'Simpan',
+      title: s.newCard,
+      submitLabel: s.save,
       onSubmit: _save,
       saving: _saving,
       body: Form(
@@ -68,7 +70,7 @@ class _FlashcardFormScreenState extends ConsumerState<FlashcardFormScreen> {
               controller: _front,
               minLines: 3,
               maxLines: 6,
-              decoration: const InputDecoration(labelText: 'Depan *', alignLabelWithHint: true),
+              decoration: InputDecoration(labelText: s.frontField, alignLabelWithHint: true),
               validator: (v) => requiredText(v, max: 500),
             ),
             const SizedBox(height: 18),
@@ -76,7 +78,7 @@ class _FlashcardFormScreenState extends ConsumerState<FlashcardFormScreen> {
               controller: _back,
               minLines: 4,
               maxLines: 8,
-              decoration: const InputDecoration(labelText: 'Belakang *', alignLabelWithHint: true),
+              decoration: InputDecoration(labelText: s.backField, alignLabelWithHint: true),
               validator: (v) => requiredText(v, max: 1000),
             ),
             const SizedBox(height: 18),

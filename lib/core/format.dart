@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-String formatDue(DateTime local) => DateFormat('EEE, d MMM HH:mm', 'id_ID').format(local);
+import 'l10n/strings.dart';
+
+/// Format tanggal mengikuti bahasa aktif ([S.current]).
+String formatDue(DateTime local) => DateFormat('EEE, d MMM HH:mm', S.current.dateLocale).format(local);
 
 String formatMinute(int minute) =>
     '${(minute ~/ 60).toString().padLeft(2, '0')}:${(minute % 60).toString().padLeft(2, '0')}';
@@ -14,12 +17,13 @@ final clockProvider = Provider<DateTime Function()>((_) => DateTime.now);
 /// masa depan / < 1 menit → `Baru saja`; < 60 menit → menit; tanggal sama →
 /// jam; tanggal kemarin → `Kemarin`; selain itu `EEE, d MMM`.
 String formatEdited(DateTime updatedLocal, DateTime now) {
+  final s = S.current;
   final diff = now.difference(updatedLocal);
-  if (diff.inMinutes < 1) return 'Baru saja';
-  if (diff.inMinutes < 60) return 'Diubah ${diff.inMinutes} menit lalu';
+  if (diff.inMinutes < 1) return s.justNow;
+  if (diff.inMinutes < 60) return s.editedMinutes(diff.inMinutes);
   final day = dateOnly(updatedLocal);
   final today = dateOnly(now);
-  if (day == today) return 'Diubah ${diff.inHours} jam lalu';
-  if (day == DateTime(today.year, today.month, today.day - 1)) return 'Kemarin';
-  return DateFormat('EEE, d MMM', 'id_ID').format(updatedLocal);
+  if (day == today) return s.editedHours(diff.inHours);
+  if (day == DateTime(today.year, today.month, today.day - 1)) return s.yesterday;
+  return DateFormat('EEE, d MMM', s.dateLocale).format(updatedLocal);
 }

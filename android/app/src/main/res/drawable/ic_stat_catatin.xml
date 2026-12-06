@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon status bar notifikasi: siluet putih kartu Catatin (Android memakai alfa saja). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <group
+        android:pivotX="56"
+        android:pivotY="62"
+        android:rotation="-12">
+        <path
+            android:fillAlpha="0.45"
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M40,31H72A10,10 0,0 1,82 41V83A10,10 0,0 1,72 93H40A10,10 0,0 1,30 83V41A10,10 0,0 1,40 31Z" />
+    </group>
+    <group
+        android:pivotX="65"
+        android:pivotY="60"
+        android:rotation="4">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M50,29H80A10,10 0,0 1,90 39V81A10,10 0,0 1,80 91H50A10,10 0,0 1,40 81V39A10,10 0,0 1,50 29Z" />
+    </group>
+</vector>

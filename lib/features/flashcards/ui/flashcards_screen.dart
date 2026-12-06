@@ -14,6 +14,7 @@ import '../domain/flashcard.dart';
 import 'flash_tile.dart';
 import 'flashcards_controller.dart';
 import 'study_hero.dart';
+import '../../../core/l10n/strings.dart';
 
 class FlashcardsScreen extends ConsumerWidget {
   const FlashcardsScreen({super.key});
@@ -22,9 +23,9 @@ class FlashcardsScreen extends ConsumerWidget {
     if (ids.isEmpty) return;
     final ok = await showConfirmDialog(
       context,
-      title: 'Hapus ${ids.length} kartu?',
-      body: 'Kartu yang dipilih akan dihapus permanen.',
-      confirmLabel: 'Hapus',
+      title: context.s.deleteCardsTitle(ids.length),
+      body: context.s.deleteCardsBody,
+      confirmLabel: context.s.delete,
     );
     if (!ok) return;
     try {
@@ -32,7 +33,7 @@ class FlashcardsScreen extends ConsumerWidget {
       ref.read(flashcardSelectionProvider.notifier).clear();
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal menghapus. Coba lagi.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.s.deleteFailed)));
       }
     }
   }
@@ -41,6 +42,7 @@ class FlashcardsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cc = context.cc;
     final text = Theme.of(context).textTheme;
+    final s = context.s;
     final cards = ref.watch(flashcardsControllerProvider);
     final coursesAsync = ref.watch(coursesControllerProvider);
     final courses = coursesAsync.value ?? const [];
@@ -73,10 +75,20 @@ class FlashcardsScreen extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppTopBar.title('Flashcard'),
+      appBar: AppTopBar.title(
+        s.flashcards,
+        actions: [
+          TopBarAction(icon: Icons.search_rounded, tooltip: s.search, onPressed: () => context.push('/search')),
+          TopBarAction(
+            icon: Icons.insights_rounded,
+            tooltip: s.progressMenu,
+            onPressed: () => context.push('/progress'),
+          ),
+        ],
+      ),
       floatingActionButton: isSelecting
           ? null
-          : AppFab(tooltip: 'Tambah kartu', onPressed: () => context.push('/flashcards/new')),
+          : AppFab(tooltip: s.addCard, onPressed: () => context.push('/flashcards/new')),
       body: cards.when(
         loading: () => const SkeletonList(),
         error: (_, _) => ErrorRetry(onRetry: () => ref.invalidate(flashcardsControllerProvider)),
@@ -88,7 +100,7 @@ class FlashcardsScreen extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
                 child: Row(
                   children: [
-                    chip('Semua', filter == null, () => selectCourseFilter(null)),
+                    chip(s.all, filter == null, () => selectCourseFilter(null)),
                     for (final c in courses) ...[
                       const SizedBox(width: 8),
                       chip(c.name, filter == c.id, () => selectCourseFilter(c.id)),
@@ -110,7 +122,7 @@ class FlashcardsScreen extends ConsumerWidget {
                   child: Row(
                     children: [
                       IconButton(
-                        tooltip: 'Batal pilih',
+                        tooltip: s.cancelSelect,
                         visualDensity: VisualDensity.compact,
                         onPressed: () => ref.read(flashcardSelectionProvider.notifier).clear(),
                         icon: Icon(Icons.close_rounded, color: cc.textPrimary),
@@ -118,7 +130,7 @@ class FlashcardsScreen extends ConsumerWidget {
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          '${selectedIds.length} dipilih',
+                          s.selectedCount(selectedIds.length),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: text.labelLarge!.copyWith(color: cc.textPrimary),
@@ -134,7 +146,7 @@ class FlashcardsScreen extends ConsumerWidget {
                           }
                         },
                         child: Text(
-                          allSelected ? 'Batal semua' : 'Pilih semua',
+                          allSelected ? s.unselectAll : s.selectAll,
                           style: text.labelLarge!.copyWith(color: cc.primaryStrong),
                         ),
                       ),
@@ -149,7 +161,7 @@ class FlashcardsScreen extends ConsumerWidget {
                         ),
                         onPressed: selectedIds.isEmpty ? null : () => _deleteSelected(context, ref, selectedIds),
                         icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                        label: const Text('Hapus'),
+                        label: Text(s.delete),
                       ),
                     ],
                   ),
@@ -157,7 +169,7 @@ class FlashcardsScreen extends ConsumerWidget {
               ),
             Expanded(
               child: visible.isEmpty
-                  ? EmptyState(icon: Icons.style_rounded, tileGradient: cc.blueGradient, message: 'Belum ada kartu.')
+                  ? EmptyState(icon: Icons.style_rounded, tileGradient: cc.blueGradient, message: s.noCards)
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, kNavClearance + 64),
                       children: [
@@ -173,13 +185,13 @@ class FlashcardsScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Expanded(
-                              child: SectionHeader(title: 'Semua kartu', meta: '${visible.length} kartu'),
+                              child: SectionHeader(title: s.allCards, meta: s.cardCount(visible.length)),
                             ),
                             if (!isSelecting)
                               TextButton.icon(
                                 onPressed: () => ref.read(flashcardSelectionProvider.notifier).enter(),
                                 icon: Icon(Icons.checklist_rounded, size: 18, color: cc.primaryStrong),
-                                label: Text('Pilih', style: text.labelLarge!.copyWith(color: cc.primaryStrong)),
+                                label: Text(s.select, style: text.labelLarge!.copyWith(color: cc.primaryStrong)),
                               ),
                           ],
                         ),
@@ -221,7 +233,7 @@ class FlashcardsScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'Tahan kartu atau ketuk Pilih untuk menghapus banyak.',
+                          s.selectHint,
                           textAlign: TextAlign.center,
                           style: text.bodySmall,
                         ),

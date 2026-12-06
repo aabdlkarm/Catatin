@@ -1,4 +1,5 @@
 import '../../../core/format.dart';
+import '../../../core/l10n/strings.dart';
 import 'task.dart';
 
 class TaskGroups {
@@ -56,10 +57,13 @@ class TaskSummary {
   final List<String> pills;
 }
 
-TaskSummary summarize(TaskGroups g) => TaskSummary(
-  headline: g.today.isEmpty ? 'Tidak ada tugas hari ini' : '${g.today.length} tugas hari ini',
-  pills: [
-    if (g.overdue.isNotEmpty) '${g.overdue.length} terlambat',
-    if (g.upcoming.isNotEmpty) '${g.upcoming.length} akan datang',
-  ],
-);
+TaskSummary summarize(TaskGroups g, [S? strings]) {
+  final s = strings ?? S.current;
+  return TaskSummary(
+    headline: g.today.isEmpty ? s.noTasksToday : s.tasksToday(g.today.length),
+    pills: [
+      if (g.overdue.isNotEmpty) s.overdueCount(g.overdue.length),
+      if (g.upcoming.isNotEmpty) s.upcomingCount(g.upcoming.length),
+    ],
+  );
+}

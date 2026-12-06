@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/format.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../courses/ui/courses_controller.dart';
 import '../domain/task.dart';
+import '../domain/task_filter.dart';
 import '../domain/task_repository.dart';
 
 class TasksController extends AsyncNotifier<List<Task>> {
@@ -26,7 +28,7 @@ class TasksController extends AsyncNotifier<List<Task>> {
 
   Future<void> toggle(Task t) async {
     await _repo.setDone(t.id, !t.isDone);
-    _replaceLocal((l) => [for (final x in l) x.id == t.id ? x.copyWith(isDone: !t.isDone) : x]);
+    _replaceLocal((l) => [for (final x in l) x.id == t.id ? x.copyWith(isDone: !t.isDone, completedAt: ref.read(clockProvider)()) : x]);
   }
 
   Future<void> remove(Task t) async {
@@ -50,3 +52,20 @@ class TasksController extends AsyncNotifier<List<Task>> {
 }
 
 final tasksControllerProvider = AsyncNotifierProvider<TasksController, List<Task>>(TasksController.new);
+
+/// Filter cepat aktif di daftar tugas. Tidak terbawa ke akun lain.
+class TaskFilterNotifier extends Notifier<TaskFilter> {
+  @override
+  TaskFilter build() {
+    ref.watch(currentUserIdProvider);
+    return const TaskFilter();
+  }
+
+  void setStatus(TaskStatusFilter s) => state = state.withStatus(s);
+
+  void setCourse(String? id) => state = state.withCourse(id);
+
+  void reset() => state = const TaskFilter();
+}
+
+final taskFilterProvider = NotifierProvider<TaskFilterNotifier, TaskFilter>(TaskFilterNotifier.new);

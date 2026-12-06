@@ -5,6 +5,7 @@ import '../../../core/ui/theme/catatin_colors.dart';
 import '../../courses/domain/course.dart';
 import '../../tasks/domain/task.dart';
 import '../domain/calendar_entries.dart';
+import '../../../core/l10n/strings.dart';
 
 String dayKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
@@ -37,6 +38,7 @@ class CalendarCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cc = context.cc;
     final text = Theme.of(context).textTheme;
+    final s = context.s;
     final days = weekMode ? weekDays(focused) : monthGridDays(focused);
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
@@ -49,21 +51,21 @@ class CalendarCard extends StatelessWidget {
               final nav = Row(
                 children: [
                   IconButton(
-                    tooltip: weekMode ? 'Minggu sebelumnya' : 'Bulan sebelumnya',
+                    tooltip: weekMode ? s.prevWeek : s.prevMonth,
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.chevron_left_rounded),
                     onPressed: () => onShift(-1),
                   ),
                   Flexible(
                     child: Text(
-                      DateFormat('MMMM y', 'id_ID').format(focused),
+                      DateFormat('MMMM y', s.dateLocale).format(focused),
                       style: text.titleMedium,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   IconButton(
-                    tooltip: weekMode ? 'Minggu berikutnya' : 'Bulan berikutnya',
+                    tooltip: weekMode ? s.nextWeek : s.nextMonth,
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.chevron_right_rounded),
                     onPressed: () => onShift(1),
@@ -97,7 +99,7 @@ class CalendarCard extends StatelessWidget {
           const SizedBox(height: 8),
           Row(
             children: [
-              for (final n in const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'])
+              for (final n in s.dayShort)
                 Expanded(
                   child: Center(child: Text(n, style: text.labelSmall)),
                 ),
@@ -158,7 +160,7 @@ class _ModeToggle extends StatelessWidget {
 
     return DecoratedBox(
       decoration: ShapeDecoration(color: cc.primarySoft, shape: const StadiumBorder()),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [chip('Bulan', false), chip('Minggu', true)]),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [chip(context.s.month, false), chip(context.s.week, true)]),
     );
   }
 }

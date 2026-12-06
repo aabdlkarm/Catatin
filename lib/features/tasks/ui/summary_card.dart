@@ -1,11 +1,15 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/strings.dart';
 import '../../../core/ui/theme/catatin_colors.dart';
 import '../domain/task_groups.dart';
 
 /// Contoh: `HARI INI · SENIN, 23 NOV`.
-String summaryOverline(DateTime now) => 'HARI INI · ${DateFormat('EEEE, d MMM', 'id_ID').format(now).toUpperCase()}';
+String summaryOverline(DateTime now, [S? strings]) {
+  final s = strings ?? S.current;
+  return '${s.todayUpper} · ${DateFormat('EEEE, d MMM', s.dateLocale).format(now).toUpperCase()}';
+}
 
 /// Kartu ringkasan gradien radius 24 (UI-TASK-2).
 class SummaryCard extends StatelessWidget {
@@ -30,7 +34,7 @@ class SummaryCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            summaryOverline(now),
+            summaryOverline(now, context.s),
             style: text.labelSmall!.copyWith(color: cc.onPrimary.withValues(alpha: 0.8)),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

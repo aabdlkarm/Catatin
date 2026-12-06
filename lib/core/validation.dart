@@ -1,13 +1,15 @@
+import 'l10n/strings.dart';
+
 String? requiredText(String? value, {required int max}) {
   final v = value?.trim() ?? '';
-  if (v.isEmpty) return 'Wajib diisi';
-  if (v.length > max) return 'Maksimal $max karakter';
+  if (v.isEmpty) return S.current.required;
+  if (v.length > max) return S.current.maxChars(max);
   return null;
 }
 
 String? optionalText(String? value, {required int max}) {
   final v = value?.trim() ?? '';
-  if (v.length > max) return 'Maksimal $max karakter';
+  if (v.length > max) return S.current.maxChars(max);
   return null;
 }
 

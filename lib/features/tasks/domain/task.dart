@@ -9,6 +9,7 @@ class Task {
     this.courseId,
     required this.isDone,
     required this.createdAt,
+    this.completedAt,
   });
 
   final String id;
@@ -21,6 +22,9 @@ class Task {
   final bool isDone;
   final DateTime createdAt;
 
+  /// Waktu lokal saat ditandai selesai (null bila belum / data lama).
+  final DateTime? completedAt;
+
   factory Task.fromJson(Map<String, dynamic> j) => Task(
     id: j['id'] as String,
     title: j['title'] as String,
@@ -29,6 +33,7 @@ class Task {
     courseId: j['course_id'] as String?,
     isDone: j['is_done'] as bool? ?? false,
     createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
+    completedAt: j['completed_at'] == null ? null : DateTime.parse(j['completed_at'] as String).toLocal(),
   );
 
   /// Baris lengkap, dipakai untuk mengembalikan tugas yang dihapus (Urungkan).
@@ -40,17 +45,23 @@ class Task {
     'course_id': courseId,
     'is_done': isDone,
     'created_at': createdAt.toUtc().toIso8601String(),
+    'completed_at': completedAt?.toUtc().toIso8601String(),
   };
 
-  Task copyWith({bool? isDone, bool clearCourse = false}) => Task(
-    id: id,
-    title: title,
-    description: description,
-    dueAt: dueAt,
-    courseId: clearCourse ? null : courseId,
-    isDone: isDone ?? this.isDone,
-    createdAt: createdAt,
-  );
+  /// [completedAt] dipakai saat [isDone] berubah; menandai belum selesai menghapusnya.
+  Task copyWith({bool? isDone, DateTime? completedAt, bool clearCourse = false}) {
+    final done = isDone ?? this.isDone;
+    return Task(
+      id: id,
+      title: title,
+      description: description,
+      dueAt: dueAt,
+      courseId: clearCourse ? null : courseId,
+      isDone: done,
+      createdAt: createdAt,
+      completedAt: done ? (completedAt ?? this.completedAt) : null,
+    );
+  }
 }
 
 class TaskDraft {

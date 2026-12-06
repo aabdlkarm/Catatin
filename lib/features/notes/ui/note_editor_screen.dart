@@ -10,6 +10,7 @@ import '../../../core/validation.dart';
 import '../../courses/ui/courses_controller.dart';
 import '../domain/note.dart';
 import 'notes_controller.dart';
+import '../../../core/l10n/strings.dart';
 
 class NoteEditorScreen extends ConsumerStatefulWidget {
   const NoteEditorScreen({super.key, this.noteId});
@@ -69,7 +70,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
       }
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
-      if (mounted) _snack('Gagal menyimpan. Coba lagi.');
+      if (mounted) _snack(context.s.saveFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -79,9 +80,9 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     if (_busy) return;
     final ok = await showConfirmDialog(
       context,
-      title: 'Hapus catatan?',
-      body: 'Catatan "$_savedTitle" akan dihapus permanen.',
-      confirmLabel: 'Hapus',
+      title: context.s.deleteNoteTitle,
+      body: context.s.deleteNoteBody(_savedTitle),
+      confirmLabel: context.s.delete,
     );
     if (!ok || !mounted) return;
     setState(() => _busy = true);
@@ -89,7 +90,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
       await ref.read(notesControllerProvider.notifier).remove(widget.noteId!);
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
-      if (mounted) _snack('Gagal menghapus. Coba lagi.');
+      if (mounted) _snack(context.s.deleteFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -100,6 +101,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     if (_isEdit) _fill(ref.watch(notesControllerProvider).value ?? const []);
     final cc = context.cc;
     final text = Theme.of(context).textTheme;
+    final s = context.s;
     // Field tanpa kotak: timpa border tema, pesan error tetap tampil.
     InputDecoration bare(String hint) => InputDecoration(
       hintText: hint,
@@ -114,11 +116,11 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     );
     return Scaffold(
       appBar: AppTopBar.back(
-        _isEdit ? 'Catatan' : 'Catatan Baru',
+        _isEdit ? s.note : s.newNote,
         actions: [
           if (_isEdit)
-            TopBarAction(icon: Icons.delete_outline_rounded, tooltip: 'Hapus', color: cc.red, onPressed: _delete),
-          TopBarAction(icon: Icons.check_rounded, tooltip: 'Simpan', color: cc.primary, onPressed: _save),
+            TopBarAction(icon: Icons.delete_outline_rounded, tooltip: s.delete, color: cc.red, onPressed: _delete),
+          TopBarAction(icon: Icons.check_rounded, tooltip: s.save, color: cc.primary, onPressed: _save),
         ],
       ),
       body: Form(
@@ -130,7 +132,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
               key: const ValueKey('note-title'),
               controller: _title,
               style: text.headlineSmall,
-              decoration: bare('Judul catatan')
+              decoration: bare(s.noteTitleHint)
                   .copyWith(hintStyle: text.headlineSmall!.copyWith(color: cc.textSecondary.withValues(alpha: 0.6))),
               validator: (v) => requiredText(v, max: 200),
             ),
@@ -147,9 +149,9 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                 maxLines: null,
                 keyboardType: TextInputType.multiline,
                 style: text.bodyMedium,
-                decoration: bare('Mulai menulis…')
+                decoration: bare(s.startWriting)
                     .copyWith(hintStyle: text.bodyMedium!.copyWith(color: cc.textSecondary)),
-                validator: (v) => (v?.length ?? 0) > 20000 ? 'Maksimal 20000 karakter' : null,
+                validator: (v) => (v?.length ?? 0) > 20000 ? s.maxChars(20000) : null,
               ),
             ),
           ],

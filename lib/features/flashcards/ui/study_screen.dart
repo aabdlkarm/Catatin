@@ -3,11 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/format.dart';
+import '../../../core/l10n/strings.dart';
 import '../../../core/ui/error_retry.dart';
 import '../../../core/ui/theme/catatin_colors.dart';
 import '../../../core/ui/top_bar.dart';
 import '../../courses/domain/course.dart';
 import '../../courses/ui/courses_controller.dart';
+import '../../progress/ui/study_sessions_controller.dart';
 import '../domain/flashcard.dart';
 import 'flashcards_controller.dart';
 
@@ -25,15 +28,45 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
   int _index = 0;
   bool _showBack = false;
 
+  // Pencatatan sesi untuk ringkasan belajar.
+  late final DateTime Function() _clock = ref.read(clockProvider);
+  late final StudySessionsController _sessions = ref.read(studySessionsControllerProvider.notifier);
+  late final DateTime _startedAt = _clock();
+  final _seen = <String>{};
+  final _flipped = <String>{};
+  String? _currentId;
+
   static const _turn = Duration(milliseconds: 300);
+
+  @override
+  void initState() {
+    super.initState();
+    // Paksa inisialisasi selagi `ref` masih boleh dipakai.
+    _sessions;
+    _startedAt;
+  }
 
   @override
   void dispose() {
     _pages.dispose();
+    // Simpan sesi tanpa menunggu; kegagalan menyimpan statistik tidak boleh
+    // mengganggu pengguna.
+    _sessions
+        .record(
+          courseId: widget.courseId,
+          startedAt: _startedAt,
+          endedAt: _clock(),
+          cardsSeen: _seen.length,
+          cardsFlipped: _flipped.length,
+        )
+        .catchError((Object _) {});
     super.dispose();
   }
 
-  void _flip() => setState(() => _showBack = !_showBack);
+  void _flip() => setState(() {
+    _showBack = !_showBack;
+    if (_showBack && _currentId != null) _flipped.add(_currentId!);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -42,15 +75,18 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
     final cards = ref.watch(flashcardsControllerProvider);
     final byId = ref.watch(courseByIdProvider);
     final course = widget.courseId == null ? null : byId[widget.courseId];
+    final s = context.s;
     return Scaffold(
-      appBar: AppTopBar.back(course == null ? 'Belajar' : 'Belajar · ${course.name}'),
+      appBar: AppTopBar.back(course == null ? s.study : s.studyCourse(course.name)),
       body: cards.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => ErrorRetry(onRetry: () => ref.invalidate(flashcardsControllerProvider)),
         data: (all) {
           final list = all.where((f) => widget.courseId == null || f.courseId == widget.courseId).toList();
-          if (list.isEmpty) return const Center(child: Text('Belum ada kartu.'));
+          if (list.isEmpty) return Center(child: Text(s.noCards));
           final i = _index.clamp(0, list.length - 1);
+          _currentId = list[i].id;
+          _seen.add(list[i].id);
           return SafeArea(
             top: false,
             child: Column(
@@ -95,7 +131,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
                   children: [
                     _RoundButton(
                       icon: Icons.chevron_left_rounded,
-                      tooltip: 'Kartu sebelumnya',
+                      tooltip: s.prevCard,
                       onPressed: i == 0 ? null : () => _pages.previousPage(duration: _turn, curve: Curves.easeOut),
                     ),
                     const SizedBox(width: 16),
@@ -103,7 +139,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
                     const SizedBox(width: 16),
                     _RoundButton(
                       icon: Icons.chevron_right_rounded,
-                      tooltip: 'Kartu berikutnya',
+                      tooltip: s.nextCard,
                       onPressed: i == list.length - 1
                           ? null
                           : () => _pages.nextPage(duration: _turn, curve: Curves.easeOut),
@@ -112,7 +148,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                  child: Text('‹  Geser untuk kartu lain  ›', style: text.bodySmall),
+                  child: Text(s.swipeHint, style: text.bodySmall),
                 ),
               ],
             ),
@@ -225,7 +261,7 @@ class _CardFaceState extends State<_CardFace> with SingleTickerProviderStateMixi
                       children: [
                         Row(
                           children: [
-                            Text(isBack ? 'BELAKANG' : 'DEPAN', style: text.labelSmall!.copyWith(color: muted)),
+                            Text(isBack ? context.s.backSide : context.s.front, style: text.labelSmall!.copyWith(color: muted)),
                             const SizedBox(width: 12),
                             const Spacer(),
                             if (widget.course != null)
@@ -261,7 +297,7 @@ class _CardFaceState extends State<_CardFace> with SingleTickerProviderStateMixi
                             ),
                           ),
                         ),
-                        Text('Ketuk untuk membalik', style: text.bodySmall!.copyWith(color: muted)),
+                        Text(context.s.tapToFlip, style: text.bodySmall!.copyWith(color: muted)),
                       ],
                     ),
                   ),
@@ -317,7 +353,7 @@ class _FlipButton extends StatelessWidget {
     final cc = context.cc;
     final radius = BorderRadius.circular(26);
     return Tooltip(
-      message: 'Balik',
+      message: context.s.flip,
       child: DecoratedBox(
         decoration: BoxDecoration(gradient: cc.primaryGradient, borderRadius: radius, boxShadow: [cc.floatingShadow]),
         child: Material(
@@ -337,7 +373,7 @@ class _FlipButton extends StatelessWidget {
                     child: Icon(Icons.flip_rounded, size: 20, color: cc.onPrimary),
                   ),
                   const SizedBox(width: 8),
-                  Text('Balik', style: Theme.of(context).textTheme.labelLarge!.copyWith(color: cc.onPrimary)),
+                  Text(context.s.flip, style: Theme.of(context).textTheme.labelLarge!.copyWith(color: cc.onPrimary)),
                 ],
               ),
             ),

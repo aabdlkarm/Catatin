@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_button.dart';
 import 'theme/catatin_colors.dart';
+import '../l10n/strings.dart';
 
 /// CMP-8: state gagal memuat dengan tombol "Coba lagi".
 class ErrorRetry extends StatelessWidget {
@@ -26,17 +27,17 @@ class ErrorRetry extends StatelessWidget {
               child: Icon(Icons.refresh_rounded, size: 36, color: cc.red),
             ),
             const SizedBox(height: 20),
-            Text('Gagal memuat data.', textAlign: TextAlign.center, style: text.titleLarge),
+            Text(context.s.loadFailed, textAlign: TextAlign.center, style: text.titleLarge),
             const SizedBox(height: 8),
             Text(
-              'Periksa koneksi internetmu, lalu coba lagi.',
+              context.s.loadFailedHint,
               textAlign: TextAlign.center,
               style: text.bodyMedium!.copyWith(color: cc.textSecondary),
             ),
             const SizedBox(height: 24),
             SizedBox(
               width: 200,
-              child: AppButton(label: 'Coba lagi', variant: AppButtonVariant.secondary, onPressed: onRetry),
+              child: AppButton(label: context.s.retry, variant: AppButtonVariant.secondary, onPressed: onRetry),
             ),
           ],
         ),

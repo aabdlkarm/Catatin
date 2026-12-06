@@ -9,6 +9,7 @@ import '../../../core/validation.dart';
 import '../../courses/ui/courses_controller.dart';
 import '../domain/task.dart';
 import 'tasks_controller.dart';
+import '../../../core/l10n/strings.dart';
 
 class TaskFormScreen extends ConsumerStatefulWidget {
   const TaskFormScreen({super.key});
@@ -61,7 +62,7 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal menyimpan. Coba lagi.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.s.saveFailed)));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -70,9 +71,10 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.s;
     return FormScaffold(
-      title: 'Tugas Baru',
-      submitLabel: 'Simpan',
+      title: s.newTask,
+      submitLabel: s.save,
       onSubmit: _save,
       saving: _saving,
       body: Form(
@@ -82,7 +84,7 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
           children: [
             TextFormField(
               controller: _title,
-              decoration: const InputDecoration(labelText: 'Judul *'),
+              decoration: InputDecoration(labelText: s.titleField),
               validator: (v) => requiredText(v, max: 200),
             ),
             const SizedBox(height: 18),
@@ -90,7 +92,7 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
               controller: _desc,
               minLines: 3,
               maxLines: 6,
-              decoration: const InputDecoration(labelText: 'Deskripsi', hintText: 'Opsional', alignLabelWithHint: true),
+              decoration: InputDecoration(labelText: s.description, hintText: s.optional, alignLabelWithHint: true),
               validator: (v) => optionalText(v, max: 2000),
             ),
             const SizedBox(height: 18),
@@ -98,14 +100,14 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
               onTap: _pickDue,
               borderRadius: BorderRadius.circular(16),
               child: InputDecorator(
-                decoration: const InputDecoration(labelText: 'Deadline', suffixIcon: Icon(Icons.schedule_rounded)),
-                child: Text(_due == null ? 'Pilih deadline' : formatDue(_due!)),
+                decoration: InputDecoration(labelText: s.deadline, suffixIcon: const Icon(Icons.schedule_rounded)),
+                child: Text(_due == null ? s.pickDeadline : formatDue(_due!)),
               ),
             ),
             if (_due != null)
               Align(
                 alignment: Alignment.centerLeft,
-                child: TextButton(onPressed: () => setState(() => _due = null), child: const Text('Hapus deadline')),
+                child: TextButton(onPressed: () => setState(() => _due = null), child: Text(s.clearDeadline)),
               ),
             const SizedBox(height: 18),
             CourseDropdown(value: _courseId, onChanged: (v) => setState(() => _courseId = v)),

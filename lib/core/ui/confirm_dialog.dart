@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_button.dart';
 import 'icon_tile.dart';
 import 'theme/catatin_colors.dart';
+import '../l10n/strings.dart';
 
 /// CMP-11. Mengembalikan `true` hanya jika aksi ditekan; Batal / tutup = `false`.
 Future<bool> showConfirmDialog(
@@ -44,7 +45,7 @@ Future<bool> showConfirmDialog(
                 children: [
                   Expanded(
                     child: AppButton(
-                      label: 'Batal',
+                      label: ctx.s.cancel,
                       variant: AppButtonVariant.secondary,
                       onPressed: () => Navigator.of(ctx).pop(false),
                     ),

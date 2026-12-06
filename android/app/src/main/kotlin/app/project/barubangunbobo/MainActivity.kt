@@ -1,4 +1,4 @@
-package com.aabdlkarm.catatin_app
+package app.project.barubangunbobo
 
 import io.flutter.embedding.android.FlutterActivity
 

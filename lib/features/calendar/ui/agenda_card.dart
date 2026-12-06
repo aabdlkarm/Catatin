@@ -9,6 +9,7 @@ import '../../../core/ui/icon_tile.dart';
 import '../../../core/ui/theme/catatin_colors.dart';
 import '../../courses/domain/course.dart';
 import '../../tasks/domain/task.dart';
+import '../../../core/l10n/strings.dart';
 
 /// Kartu agenda (UI-CAL-3) untuk matkul atau tugas.
 class AgendaCard extends StatelessWidget {
@@ -38,7 +39,7 @@ class AgendaCard extends StatelessWidget {
         : (
             IconTile(icon: Icons.checklist_rounded, color: cc.yellow),
             t!.title,
-            'Tugas · ${DateFormat('HH:mm').format(t.dueAt!)}',
+            '${context.s.task} · ${DateFormat('HH:mm').format(t.dueAt!)}',
           );
     return AppCard(
       child: Row(
@@ -85,7 +86,7 @@ class EmptyAgendaCard extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Tidak ada jadwal atau tugas.',
+                context.s.noAgenda,
                 style: Theme.of(context).textTheme.bodyMedium!.copyWith(color: cc.textSecondary),
               ),
             ),

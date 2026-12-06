@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/ui/theme/catatin_colors.dart';
+import '../../../core/l10n/strings.dart';
 
 /// Kartu hero `blueGradient` untuk membuka mode belajar (UI-FC-2).
 class StudyHero extends StatelessWidget {
@@ -15,8 +16,9 @@ class StudyHero extends StatelessWidget {
     final cc = context.cc;
     final text = Theme.of(context).textTheme;
     final radius = BorderRadius.circular(24);
+    final s = context.s;
     return Tooltip(
-      message: 'Belajar',
+      message: s.study,
       child: DecoratedBox(
         decoration: BoxDecoration(gradient: cc.blueGradient, borderRadius: radius, boxShadow: [cc.cardShadow]),
         child: Material(
@@ -33,14 +35,14 @@ class StudyHero extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'MODE BELAJAR',
+                          s.studyMode,
                           style: text.labelSmall!.copyWith(color: cc.onPrimary.withValues(alpha: 0.8)),
                         ),
                         const SizedBox(height: 6),
-                        Text('Belajar $count kartu', style: text.titleLarge!.copyWith(color: cc.onPrimary)),
+                        Text(s.studyCards(count), style: text.titleLarge!.copyWith(color: cc.onPrimary)),
                         const SizedBox(height: 4),
                         Text(
-                          '${courseName ?? 'Semua mata kuliah'} · ketuk untuk mulai',
+                          s.tapToStart(courseName ?? s.allCourses),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: text.bodySmall!.copyWith(color: cc.onPrimary.withValues(alpha: 0.85)),

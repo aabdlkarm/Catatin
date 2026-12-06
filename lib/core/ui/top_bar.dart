@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import 'theme/catatin_colors.dart';
+import '../l10n/strings.dart';
 
 enum _TopBarStyle { title, back }
 
@@ -39,7 +40,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
         children: [
           TopBarAction(
             icon: Icons.arrow_back_rounded,
-            tooltip: 'Kembali',
+            tooltip: context.s.back,
             onPressed: () => Navigator.maybePop(context),
           ),
           const SizedBox(width: 12),
@@ -148,11 +149,11 @@ class GreetingHeader extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Halo,', style: text.bodySmall),
+                        Text(context.s.hello, style: text.bodySmall),
                         Text('${name.trim()} 👋', style: text.titleLarge, maxLines: 1, overflow: TextOverflow.ellipsis),
                       ],
                     )
-                  : Text('Halo 👋', style: text.titleLarge),
+                  : Text(context.s.helloAlone, style: text.titleLarge),
             ),
             if (actions.isNotEmpty) ...[const SizedBox(width: 12), ..._spaced(actions)],
           ],

@@ -50,7 +50,8 @@ void main() {
 
   testWidgets('kartu catatan menampilkan matkul dan waktu ubah', (t) async {
     await pump(t, FakeNoteRepository([note('n1', 'Rangkuman', updated: DateTime(2026, 11, 23, 8), courseId: 'c1')]));
-    expect(find.text('Kalkulus'), findsOneWidget);
+    // "Kalkulus" juga muncul di chip filter; cek yang ada di kartu.
+    expect(find.descendant(of: find.byType(NoteCard), matching: find.text('Kalkulus')), findsOneWidget);
     expect(find.text('Diubah 2 jam lalu'), findsOneWidget);
   });
 

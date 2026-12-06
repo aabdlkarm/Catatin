@@ -5,6 +5,7 @@ import '../../../core/ui/app_card.dart';
 import '../../../core/ui/theme/catatin_colors.dart';
 import '../../courses/domain/course.dart';
 import '../domain/task.dart';
+import '../../../core/l10n/strings.dart';
 
 /// Kartu tugas (UI-TASK-4): strip warna matkul, checkbox bulat, judul, meta.
 class TaskCard extends StatelessWidget {
@@ -75,7 +76,7 @@ class _RoundCheck extends StatelessWidget {
   Widget build(BuildContext context) {
     final cc = context.cc;
     return Tooltip(
-      message: checked ? 'Tandai belum selesai' : 'Tandai selesai',
+      message: checked ? context.s.markNotDone : context.s.markDone,
       child: Semantics(
         checked: checked,
         child: InkResponse(

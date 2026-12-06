@@ -14,7 +14,11 @@ import '../../features/flashcards/ui/flashcards_screen.dart';
 import '../../features/flashcards/ui/study_screen.dart';
 import '../../features/notes/ui/note_editor_screen.dart';
 import '../../features/notes/ui/notes_screen.dart';
+import '../../features/notifications/ui/notification_settings_screen.dart';
 import '../../features/profile/ui/profile_screen.dart';
+import '../../features/progress/ui/progress_screen.dart';
+import '../../features/search/domain/search.dart';
+import '../../features/search/ui/search_screen.dart';
 import '../../features/tasks/ui/task_form_screen.dart';
 import '../../features/tasks/ui/tasks_screen.dart';
 import '../ui/home_shell.dart';
@@ -65,6 +69,13 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: '/login', pageBuilder: (c, s) => materialPage(s, const LoginScreen())),
+      fullScreen(
+        '/search',
+        (s) => SearchScreen(
+          initialType: SearchType.values.where((t) => t.name == s.uri.queryParameters['type']).firstOrNull,
+        ),
+      ),
+      fullScreen('/progress', (_) => const ProgressScreen()),
       fullScreen(
         '/courses',
             (_) => const CourseListScreen(),
@@ -123,7 +134,15 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          StatefulShellBranch(routes: [_tab('/profile', const ProfileScreen())]),
+          StatefulShellBranch(
+            routes: [
+              _tab(
+                '/profile',
+                const ProfileScreen(),
+                routes: [fullScreen('notifications', (_) => const NotificationSettingsScreen())],
+              ),
+            ],
+          ),
         ],
       ),
     ],

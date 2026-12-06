@@ -1,15 +1,22 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/strings.dart';
 import '../../../core/ui/app_button.dart';
+import '../../../core/ui/app_card.dart';
 import '../../../core/ui/app_fab.dart';
 import '../../../core/ui/confirm_dialog.dart';
 import '../../../core/ui/error_retry.dart';
+import '../../../core/ui/icon_tile.dart';
 import '../../../core/ui/theme/catatin_colors.dart';
 import '../../../core/ui/top_bar.dart';
 import '../../../core/validation.dart';
+import '../../backup/domain/backup.dart';
+import '../../backup/ui/backup_actions.dart';
+import '../../settings/ui/settings_controller.dart';
 import '../domain/profile.dart';
 import 'profile_controller.dart';
 
@@ -31,7 +38,7 @@ class ProfileScreen extends ConsumerWidget {
     try {
       await ref.read(profileControllerProvider.notifier).rename(name);
     } catch (_) {
-      if (context.mounted) _snack(context, 'Gagal menyimpan. Coba lagi.');
+      if (context.mounted) _snack(context, context.s.saveFailed);
     }
   }
 
@@ -39,32 +46,126 @@ class ProfileScreen extends ConsumerWidget {
     try {
       await ref.read(profileControllerProvider.notifier).changePhoto();
     } catch (_) {
-      if (context.mounted) _snack(context, 'Gagal menyimpan. Coba lagi.');
+      if (context.mounted) _snack(context, context.s.saveFailed);
+    }
+  }
+
+  Future<void> _language(BuildContext context, WidgetRef ref) async {
+    final current = ref.read(settingsControllerProvider).language;
+    final picked = await showModalBottomSheet<AppLanguage>(
+      context: context,
+      backgroundColor: context.cc.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 20, 8, 12),
+          child: RadioGroup<AppLanguage>(
+            groupValue: current,
+            onChanged: (l) => Navigator.pop(ctx, l),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Text(ctx.s.chooseLanguage, style: Theme.of(ctx).textTheme.titleLarge),
+                ),
+                for (final l in AppLanguage.values)
+                  RadioListTile<AppLanguage>(
+                    key: ValueKey('lang-${l.code}'),
+                    value: l,
+                    title: Text(l.nativeName),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (picked == null || picked == current) return;
+    try {
+      await ref.read(settingsControllerProvider.notifier).setLanguage(picked);
+    } catch (_) {
+      if (context.mounted) _snack(context, context.s.saveFailed);
+    }
+  }
+
+  Future<void> _export(BuildContext context, WidgetRef ref) async {
+    final s = context.s;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      if (await ref.read(backupActionsProvider).export()) {
+        messenger.showSnackBar(SnackBar(content: Text(s.exportSuccess)));
+      }
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(s.exportFailed)));
+    }
+  }
+
+  Future<void> _import(BuildContext context, WidgetRef ref) async {
+    final s = context.s;
+    final messenger = ScaffoldMessenger.of(context);
+    final actions = ref.read(backupActionsProvider);
+    final BackupData? data;
+    try {
+      data = await actions.pick();
+    } on BackupException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.error == BackupError.tooNew ? s.importTooNew : s.importInvalid)));
+      return;
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(s.importFailed)));
+      return;
+    }
+    if (data == null || !context.mounted) return;
+    final ok = await showConfirmDialog(
+      context,
+      title: s.importConfirmTitle,
+      body: s.importConfirmBody(
+        s.backupSummary(
+          data.rows('tasks').length,
+          data.rows('courses').length,
+          data.rows('flashcards').length,
+          data.rows('notes').length,
+        ),
+      ),
+      confirmLabel: s.importConfirm,
+    );
+    if (!ok) return;
+    try {
+      await actions.apply(data);
+      // Bahasa bisa ikut berganti; ambil teks dari bahasa cadangan.
+      messenger.showSnackBar(SnackBar(content: Text(S.current.importSuccess)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(s.importFailed)));
     }
   }
 
   Future<void> _signOut(BuildContext context, WidgetRef ref) async {
     final ok = await showConfirmDialog(
       context,
-      title: 'Keluar dari Catatin?',
-      body: 'Datamu tetap tersimpan di perangkat ini. Tekan Mulai untuk masuk lagi.',
-      confirmLabel: 'Keluar',
+      title: context.s.signOutTitle,
+      body: context.s.signOutBody,
+      confirmLabel: context.s.signOut,
       showIcon: false,
     );
     if (!ok || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    final failed = context.s.signOutFailed;
     try {
       await ref.read(profileControllerProvider.notifier).signOut();
     } catch (_) {
-      messenger.showSnackBar(const SnackBar(content: Text('Gagal keluar. Coba lagi.')));
+      messenger.showSnackBar(SnackBar(content: Text(failed)));
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(profileControllerProvider);
+    final settings = ref.watch(settingsControllerProvider);
+    final s = context.s;
+    final cc = context.cc;
     return Scaffold(
-      appBar: AppTopBar.title('Profil'),
+      appBar: AppTopBar.title(s.profile),
       body: profile.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => ErrorRetry(onRetry: () => ref.invalidate(profileControllerProvider)),
@@ -73,8 +174,66 @@ class ProfileScreen extends ConsumerWidget {
           children: [
             _ProfileHero(profile: p, onPhoto: () => _photo(context, ref), onRename: () => _rename(context, ref, p)),
             const SizedBox(height: 24),
+            _MenuSection(
+              title: s.sectionLearning,
+              items: [
+                _MenuItem(
+                  key: const ValueKey('menu-progress'),
+                  icon: Icons.insights_rounded,
+                  color: cc.primary,
+                  title: s.progressMenu,
+                  subtitle: s.progressMenuHint,
+                  onTap: () => context.push('/progress'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            _MenuSection(
+              title: s.sectionPreferences,
+              items: [
+                _MenuItem(
+                  key: const ValueKey('menu-language'),
+                  icon: Icons.translate_rounded,
+                  color: cc.blue,
+                  title: s.language,
+                  subtitle: settings.language.nativeName,
+                  onTap: () => _language(context, ref),
+                ),
+                _MenuItem(
+                  key: const ValueKey('menu-notifications'),
+                  icon: Icons.notifications_rounded,
+                  color: cc.yellow,
+                  title: s.notifications,
+                  subtitle: settings.notificationsEnabled ? s.notificationsOn : s.notificationsOff,
+                  onTap: () => context.push('/profile/notifications'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            _MenuSection(
+              title: s.sectionData,
+              items: [
+                _MenuItem(
+                  key: const ValueKey('menu-export'),
+                  icon: Icons.upload_file_rounded,
+                  color: cc.pink,
+                  title: s.exportData,
+                  subtitle: s.exportDataHint,
+                  onTap: () => _export(context, ref),
+                ),
+                _MenuItem(
+                  key: const ValueKey('menu-import'),
+                  icon: Icons.download_rounded,
+                  color: cc.ink,
+                  title: s.importData,
+                  subtitle: s.importDataHint,
+                  onTap: () => _import(context, ref),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
             AppButton(
-              label: 'Keluar',
+              label: s.signOut,
               variant: AppButtonVariant.danger,
               icon: const Icon(Icons.logout_rounded),
               onPressed: () => _signOut(context, ref),
@@ -129,7 +288,7 @@ class _ProfileHero extends StatelessWidget {
                   right: 0,
                   bottom: 0,
                   child: Tooltip(
-                    message: 'Ganti foto',
+                    message: context.s.changePhoto,
                     child: Material(
                       color: cc.card,
                       shape: const CircleBorder(),
@@ -164,7 +323,7 @@ class _ProfileHero extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: 'Ubah nama',
+                tooltip: context.s.rename,
                 icon: Icon(Icons.edit_outlined, size: 20, color: cc.onPrimary),
                 onPressed: onRename,
               ),
@@ -212,20 +371,100 @@ class _NameSheetState extends State<_NameSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Ubah nama', style: Theme.of(context).textTheme.titleLarge),
+              Text(context.s.rename, style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 18),
               TextFormField(
                 controller: _ctrl,
                 autofocus: true,
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => _submit(),
-                decoration: const InputDecoration(labelText: 'Nama'),
+                decoration: InputDecoration(labelText: context.s.name),
                 validator: (v) => requiredText(v, max: 100),
               ),
               const SizedBox(height: 20),
-              AppButton(label: 'Simpan', onPressed: _submit),
+              AppButton(label: context.s.save, onPressed: _submit),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Judul bagian + kartu berisi baris menu.
+class _MenuSection extends StatelessWidget {
+  const _MenuSection({required this.title, required this.items});
+
+  final String title;
+  final List<Widget> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final cc = context.cc;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text(title.toUpperCase(), style: Theme.of(context).textTheme.labelSmall),
+        ),
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              for (var i = 0; i < items.length; i++) ...[
+                if (i > 0) Divider(height: 1, indent: 68, color: cc.border),
+                items[i],
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MenuItem extends StatelessWidget {
+  const _MenuItem({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cc = context.cc;
+    final text = Theme.of(context).textTheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+        child: Row(
+          children: [
+            IconTile(icon: icon, color: color, size: 40),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: text.labelLarge),
+                  const SizedBox(height: 2),
+                  Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.bodySmall),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: cc.textSecondary),
+          ],
         ),
       ),
     );

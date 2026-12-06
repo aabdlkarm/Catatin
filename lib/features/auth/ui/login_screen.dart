@@ -8,6 +8,7 @@ import '../../../core/ui/app_button.dart';
 import '../../../core/ui/app_card.dart';
 import '../../../core/ui/theme/catatin_colors.dart';
 import '../domain/auth_repository.dart';
+import '../../../core/l10n/strings.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -27,7 +28,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       await ref.read(authRepositoryProvider).signIn();
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal masuk. Coba lagi.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.s.signInFailed)));
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -65,20 +66,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Catat tugas, jadwal kuliah, flashcard, dan catatan di satu tempat.',
+                    context.s.tagline,
                     textAlign: TextAlign.center,
                     style: text.bodyMedium!.copyWith(color: cc.textSecondary),
                   ),
                   const SizedBox(height: 32),
                   AppButton(
                     key: const ValueKey('start-button'),
-                    label: _loading ? 'Memproses…' : 'Mulai',
+                    label: _loading ? context.s.processing : context.s.start,
                     loading: _loading,
                     onPressed: _signIn,
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Tanpa akun. Semua data tersimpan di perangkat ini.',
+                    context.s.noAccountNote,
                     textAlign: TextAlign.center,
                     style: text.bodySmall,
                   ),
@@ -147,13 +148,13 @@ class _Hero extends StatelessWidget {
                 ),
               ),
             ),
-            const Positioned(top: 36, left: 20, child: _Sticker(label: 'Kuis Bab 3 · 13:00', degrees: -7)),
+            Positioned(top: 36, left: 20, child: _Sticker(label: context.s.stickerQuiz, degrees: -7)),
             Positioned(
               top: height * 0.25,
               right: 16,
-              child: const _Sticker(label: 'Kalkulus 08:00', degrees: 6),
+              child: _Sticker(label: context.s.stickerClass, degrees: 6),
             ),
-            const Positioned(bottom: 44, left: 40, child: _Sticker(label: '5 kartu', degrees: -6)),
+            Positioned(bottom: 44, left: 40, child: _Sticker(label: context.s.stickerCards, degrees: -6)),
           ],
         ),
       ),

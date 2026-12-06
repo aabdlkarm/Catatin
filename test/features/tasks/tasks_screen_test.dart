@@ -1,4 +1,5 @@
 import 'package:catatin_app/core/format.dart';
+import 'package:catatin_app/core/ui/section_header.dart';
 import 'package:catatin_app/features/courses/domain/course_repository.dart';
 import 'package:catatin_app/features/profile/domain/profile_repository.dart';
 import 'package:catatin_app/features/tasks/domain/task_repository.dart';
@@ -32,10 +33,12 @@ void main() {
 
   testWidgets('hanya header grup yang berisi', (t) async {
     await pump(t, [task('a', due: DateTime(2026, 11, 20)), task('b', due: DateTime(2026, 11, 23, 23, 30))]);
-    expect(find.text('Terlambat'), findsOneWidget);
-    expect(find.text('Hari ini'), findsOneWidget);
-    expect(find.text('Akan datang'), findsNothing);
-    expect(find.text('Selesai'), findsNothing);
+    // Label yang sama juga dipakai chip filter cepat; cek judul seksi saja.
+    Finder header(String s) => find.widgetWithText(SectionHeader, s);
+    expect(header('Terlambat'), findsOneWidget);
+    expect(header('Hari ini'), findsOneWidget);
+    expect(header('Akan datang'), findsNothing);
+    expect(header('Selesai'), findsNothing);
   });
 
   testWidgets('kosong menampilkan pesan', (t) async {
@@ -54,7 +57,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('check-t1')));
     await t.pumpAndSettle();
     expect(fake.doneCalls, [('t1', true)]);
-    expect(find.text('Selesai'), findsOneWidget);
+    expect(find.widgetWithText(SectionHeader, 'Selesai'), findsOneWidget);
   });
 
   testWidgets('swipe hapus lalu Urungkan', (t) async {
@@ -163,5 +166,49 @@ void main() {
     await pump(t, [task('t1', title: 'Kuis', done: true)]);
     expect(t.widget<Text>(find.text('Kuis')).style!.decoration, TextDecoration.lineThrough);
     expect(find.byTooltip('Tandai belum selesai'), findsOneWidget);
+  });
+
+  testWidgets('filter cepat status dan matkul', (t) async {
+    await pump(t, [
+      task('a', title: 'Lewat', due: DateTime(2026, 11, 20)),
+      task('b', title: 'Kalkulus nanti', due: DateTime(2026, 11, 25), courseId: 'c1'),
+      task('c', title: 'Beres', done: true),
+    ]);
+    expect(find.text('Lewat'), findsOneWidget);
+    expect(find.text('Beres'), findsOneWidget);
+
+    await t.tap(find.byKey(const ValueKey('filter-TaskStatusFilter.overdue')));
+    await t.pumpAndSettle();
+    expect(find.text('Lewat'), findsOneWidget);
+    expect(find.text('Kalkulus nanti'), findsNothing);
+    expect(find.text('Beres'), findsNothing);
+
+    await t.tap(find.byKey(const ValueKey('filter-TaskStatusFilter.all')));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const ValueKey('filter-c1')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('filter-c1')));
+    await t.pumpAndSettle();
+    expect(find.text('Kalkulus nanti'), findsOneWidget);
+    expect(find.text('Lewat'), findsNothing);
+
+    // Status yang tak cocok dengan matkul → pesan kosong + tombol reset.
+    await t.ensureVisible(find.byKey(const ValueKey('filter-TaskStatusFilter.done')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('filter-TaskStatusFilter.done')));
+    await t.pumpAndSettle();
+    expect(find.text('Tidak ada tugas yang cocok dengan filter.'), findsOneWidget);
+    await t.tap(find.widgetWithText(TextButton, 'Semua'));
+    await t.pumpAndSettle();
+    expect(find.text('Lewat'), findsOneWidget);
+    expect(find.text('Beres'), findsOneWidget);
+  });
+
+  testWidgets('kartu ringkasan tetap menghitung semua tugas saat difilter', (t) async {
+    await pump(t, [task('a', due: DateTime(2026, 11, 20)), task('b', due: DateTime(2026, 11, 23, 23, 30))]);
+    await t.tap(find.byKey(const ValueKey('filter-TaskStatusFilter.done')));
+    await t.pumpAndSettle();
+    expect(find.text('1 tugas hari ini'), findsOneWidget);
+    expect(find.text('1 terlambat'), findsOneWidget);
   });
 }

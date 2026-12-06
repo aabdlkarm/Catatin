@@ -1,9 +1,11 @@
 import 'package:catatin_app/features/flashcards/domain/flashcard_repository.dart';
 import 'package:catatin_app/features/flashcards/ui/study_screen.dart';
+import 'package:catatin_app/features/progress/domain/study_session.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../fakes/fake_flashcard_repository.dart';
+import '../../fakes/fake_study_session_repository.dart';
 import '../../helpers/pump_app.dart';
 
 void main() {
@@ -118,5 +120,28 @@ void main() {
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
     expect(find.text('Ketuk untuk membalik'), findsOneWidget);
+  });
+
+  testWidgets('keluar dari mode belajar mencatat sesi (kartu dibuka & dibalik)', (t) async {
+    final sessions = FakeStudySessionRepository();
+    await pumpApp(
+      t,
+      const StudyScreen(courseId: 'c1'),
+      overrides: [
+        flashcardRepositoryProvider.overrideWithValue(FakeFlashcardRepository(cards)),
+        studySessionRepositoryProvider.overrideWithValue(sessions),
+      ],
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text('Depan 1')); // balik kartu 1
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Kartu berikutnya'));
+    await t.pumpAndSettle();
+    expect(find.text('2 / 3'), findsOneWidget);
+
+    await t.pumpWidget(const SizedBox()); // layar ditutup
+    await t.pump();
+    final s = sessions.items.single;
+    expect((s.courseId, s.cardsSeen, s.cardsFlipped), ('c1', 2, 1));
   });
 }

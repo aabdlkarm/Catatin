@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'theme/catatin_colors.dart';
+import '../l10n/strings.dart';
 
-/// Lima tab tetap (HOME-1), urutan ini.
+/// Lima tab tetap (HOME-1), urutan ini. Label pertama = kunci stabil
+/// (dipakai `ValueKey`), label tampilan diambil dari [navLabel].
 const navItems = [
   ('Tugas', Icons.checklist_rounded),
   ('Kalender', Icons.calendar_month_rounded),
@@ -10,6 +12,8 @@ const navItems = [
   ('Notes', Icons.sticky_note_2_rounded),
   ('Profil', Icons.person_rounded),
 ];
+
+String navLabel(S s, int i) => [s.navTasks, s.navCalendar, s.navFlashcards, s.navNotes, s.navProfile][i];
 
 /// CMP-1: kartu putih radius 24 + `cardShadow` berisi 5 tab.
 class FloatingNavBar extends StatelessWidget {
@@ -31,7 +35,7 @@ class FloatingNavBar extends StatelessWidget {
             Expanded(
               child: NavTab(
                 key: ValueKey('nav-${navItems[i].$1}'),
-                label: navItems[i].$1,
+                label: navLabel(context.s, i),
                 icon: navItems[i].$2,
                 selected: i == currentIndex,
                 onTap: () => onSelect(i),

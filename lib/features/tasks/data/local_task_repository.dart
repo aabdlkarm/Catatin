@@ -27,7 +27,10 @@ class LocalTaskRepository implements TaskRepository {
   Future<void> setDone(String id, bool done) => _store.updateList(
     _name,
     (rows) => [
-      for (final r in rows) r['id'] == id ? {...r, 'is_done': done} : r,
+      for (final r in rows)
+        r['id'] == id
+            ? {...r, 'is_done': done, 'completed_at': done ? clock().toUtc().toIso8601String() : null}
+            : r,
     ],
   );
 

@@ -10,6 +10,11 @@
 - **Flashcard**: buat kartu tanya-jawab per mata kuliah, pilih banyak kartu sekaligus (*multiselect*) untuk hapus massal, lalu belajar lewat mode *study* dengan animasi flip kartu 3D.
 - **Catatan**: tulis catatan dan kaitkan dengan mata kuliah.
 - **Profil**: ubah nama dan foto profil, lalu keluar.
+- **Notifikasi**: pengingat sebelum deadline tugas dan pengingat mingguan sebelum kelas dimulai. Waktu pengingat bisa diatur, ada saklar per jenis, dan tersedia notifikasi uji. Notifikasi yang diketuk membuka tab terkait.
+- **Ganti bahasa**: Bahasa Indonesia atau English (Profil → Bahasa). Semua teks, format tanggal, dialog bawaan, dan isi notifikasi ikut berganti.
+- **Ringkasan belajar**: streak hari aktif, kartu yang dipelajari, menit, dan sesi belajar 7 hari terakhir (diagram per hari), progres tugas, serta progres per mata kuliah termasuk absensi.
+- **Pencarian & filter cepat**: cari di tugas, mata kuliah, flashcard, dan catatan sekaligus, dengan filter jenis dan mata kuliah. Daftar tugas punya chip filter status (belum selesai, hari ini, terlambat, selesai) dan mata kuliah, dan catatan bisa difilter per mata kuliah.
+- **Ekspor/impor JSON**: cadangkan semua data (termasuk foto profil dan pengaturan) ke satu file `.json`, lalu pulihkan di HP lain.
 
 Aplikasi berjalan **sepenuhnya offline**: tidak ada server, tidak ada akun, dan tidak meminta izin internet. Tombol "Mulai" langsung membuat sesi di perangkat sebagai "Pengguna Catatin" (nama bisa diubah di Profil). Semua data disimpan sebagai file JSON di perangkat.
 
@@ -22,7 +27,9 @@ Aplikasi berjalan **sepenuhnya offline**: tidak ada server, tidak ada akun, dan 
 | State management | `flutter_riverpod` 3 (`AsyncNotifier` per fitur) |
 | Navigasi | `go_router` (`StatefulShellRoute` untuk tab bawah + redirect login) |
 | Penyimpanan | File JSON lokal lewat `path_provider` (`LocalStore`) |
-| Lainnya | `intl` (format tanggal `id_ID`), `image_picker` (foto profil) |
+| Lokalisasi | Kelas `S` sendiri (`lib/core/l10n/strings.dart`) + `GlobalMaterialLocalizations`, bahasa `id`/`en` |
+| Notifikasi | `flutter_local_notifications`, `timezone`, `flutter_timezone` (alarm *inexact*, tanpa izin alarm tepat waktu) |
+| Lainnya | `intl` (format tanggal `id_ID`/`en_US`), `image_picker` (foto profil), `file_picker` (simpan/pilih file cadangan) |
 | Test | `flutter_test` (unit & widget test), `flutter_lints` |
 
 ## Struktur proyek
@@ -36,9 +43,15 @@ lib/
     storage/           LocalStore: satu file JSON per koleksi, tulis atomik
     ui/                widget bersama (kartu, tombol, top bar, nav, dialog, state kosong/gagal)
     ui/theme/          token desain (CatatinColors, buildTheme) → dipakai lewat context.cc
+    l10n/              teks dua bahasa (S, SDelegate) → dipakai lewat context.s
     format.dart, validation.dart, riverpod.dart
   features/
     auth/ courses/ tasks/ calendar/ flashcards/ notes/ profile/
+    settings/          bahasa & preferensi notifikasi (settings.json)
+    notifications/     rencana pengingat (murni) + penjadwal perangkat
+    progress/          sesi belajar flashcard + ringkasan belajar
+    search/            pencarian global
+    backup/            ekspor/impor JSON
       domain/          model + repository abstrak + provider
       data/            implementasi repository berbasis LocalStore
       ui/              layar, widget, dan controller (AsyncNotifier)
@@ -70,7 +83,10 @@ test/
 | `/calendar` | Kalender agenda harian & tenggat tugas |
 | `/flashcards`, `/flashcards/new`, `/flashcards/study?course=` | Daftar kartu (mendukung pilih banyak untuk hapus massal), tambah kartu, mode belajar |
 | `/notes`, `/notes/new`, `/notes/:id` | Daftar catatan, editor |
-| `/profile` | Profil |
+| `/profile` | Profil (ringkasan belajar, bahasa, notifikasi, ekspor/impor, keluar) |
+| `/profile/notifications` | Pengaturan notifikasi |
+| `/progress` | Ringkasan belajar |
+| `/search`, `/search?type=notes` | Pencarian global & filter cepat |
 
 ### Alur data
 
@@ -96,9 +112,32 @@ Semua data ada di folder dokumen aplikasi, subfolder `catatin/`:
 | `session.json` | status masuk |
 | `profile.json` | nama dan path foto profil |
 | `courses.json`, `tasks.json`, `flashcards.json`, `notes.json` | data per fitur |
+| `study_sessions.json` | riwayat sesi belajar flashcard (untuk ringkasan belajar) |
+| `settings.json` | bahasa dan preferensi notifikasi |
 | `files/avatar_*.jpg` | foto profil |
 
-Tidak ada sinkronisasi ke server. Data ikut **Auto Backup Android** (`allowBackup` aktif secara default): bila pengguna mengaktifkan cadangan di perangkatnya, data aplikasi dicadangkan ke akun Google mereka dan dipulihkan saat aplikasi dipasang ulang. Menghapus aplikasi atau memilih "Hapus data" di pengaturan Android menghapus data di perangkat.
+Tidak ada sinkronisasi ke server.
+
+### Cadangan JSON (pindah HP)
+
+Profil → **Ekspor data (JSON)** menyimpan satu file `catatin-backup-YYYYMMDD-HHmm.json` lewat dialog simpan Android (bisa ke Download, Google Drive, dan sebagainya). Di HP baru, buka Profil → **Impor data (JSON)** lalu pilih file itu. Isi file:
+
+```json
+{
+  "format": "catatin-backup",
+  "version": 1,
+  "exported_at": "…",
+  "data": { "tasks": [], "courses": [], "flashcards": [], "notes": [], "study_sessions": [] },
+  "profile": { "full_name": "…", "avatar_base64": "…" },
+  "settings": { "language": "id", "notifications_enabled": true }
+}
+```
+
+Sebelum data diganti, setiap baris divalidasi lewat model aplikasi. File asing, rusak, ber-id ganda, atau dibuat oleh versi aplikasi yang lebih baru ditolak tanpa mengubah apa pun. Impor **mengganti** seluruh data di perangkat, dan aplikasi meminta konfirmasi lebih dulu dengan menampilkan jumlah data di file.
+
+### Notifikasi
+
+Rencana pengingat dihitung ulang setiap kali tugas, mata kuliah, bahasa, atau pengaturan berubah, lalu seluruh jadwal di perangkat diganti. Pengingat tugas dibatasi 60 deadline terdekat. Aplikasi memakai alarm *inexact* (`inexactAllowWhileIdle`), sehingga tidak perlu izin `SCHEDULE_EXACT_ALARM`, tetapi pengingat bisa mundur beberapa menit saat HP hemat daya. Di Android 13+, izin notifikasi diminta saat pertama masuk. Data ikut **Auto Backup Android** (`allowBackup` aktif secara default): bila pengguna mengaktifkan cadangan di perangkatnya, data aplikasi dicadangkan ke akun Google mereka dan dipulihkan saat aplikasi dipasang ulang. Menghapus aplikasi atau memilih "Hapus data" di pengaturan Android menghapus data di perangkat.
 
 ## Desain
 
@@ -108,7 +147,7 @@ Tidak ada sinkronisasi ke server. Data ikut **Auto Backup Android** (`allowBacku
 
 ## Cara menjalankan
 
-Prasyarat: Flutter SDK (channel stable, Dart `^3.14`), Android SDK, dan emulator atau perangkat Android dengan USB debugging aktif.
+Prasyarat: Flutter SDK (channel stable, Dart `^3.14`), Android SDK dengan platform **API 37** (dibutuhkan `flutter_local_notifications` untuk kompilasi; `minSdk`/`targetSdk` tetap bawaan Flutter), dan emulator atau perangkat Android dengan USB debugging aktif.
 
 ```bash
 flutter pub get          # pasang dependency
@@ -117,6 +156,8 @@ flutter run              # jalankan dalam mode debug
 ```
 
 Tidak perlu `env.json`, akun, atau konfigurasi server.
+
+ID aplikasi Android (package): **`app.project.barubangunbobo`**. Nama package Dart di `pubspec.yaml` tetap `catatin_app` (hanya dipakai untuk import internal).
 
 ## Build untuk Play Store
 
@@ -152,4 +193,5 @@ flutter test test/features/auth/login_screen_test.dart   # satu file
 
 - **Unit test** untuk model, validasi, format, pengelompokan tugas, dan entri kalender.
 - **Widget test** untuk setiap layar, memakai repository *fake* di `test/fakes/`.
-- **Test penyimpanan** untuk `LocalStore` dan repository lokal (di folder sementara), plus satu test alur aplikasi utuh (`test/core/local_app_test.dart`).
+- **Test penyimpanan** untuk `LocalStore` dan repository lokal (di folder sementara), plus test alur aplikasi utuh (`test/core/local_app_test.dart` dan `test/core/new_features_app_test.dart` untuk ganti bahasa, notifikasi, serta ekspor→impor).
+- **Fitur baru**: rencana pengingat (`test/features/notifications`), ringkasan belajar (`test/features/progress`), pencarian (`test/features/search`), validasi cadangan (`test/features/backup`), filter tugas, dan teks dua bahasa (`test/core/strings_test.dart`).

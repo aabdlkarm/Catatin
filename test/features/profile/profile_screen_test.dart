@@ -96,6 +96,8 @@ void main() {
 
   testWidgets('Keluar dengan konfirmasi', (t) async {
     await pump(t);
+    // Tombol Keluar ada di bawah menu pengaturan; gulir dulu.
+    await t.scrollUntilVisible(find.text('Keluar'), 200);
     await t.tap(find.text('Keluar'));
     await t.pumpAndSettle();
     expect(find.text('Keluar dari Catatin?'), findsOneWidget);
@@ -109,6 +111,8 @@ void main() {
   testWidgets('Keluar gagal menampilkan pesan', (t) async {
     auth.failSignOut = true;
     await pump(t);
+    // Tombol Keluar ada di bawah menu pengaturan; gulir dulu.
+    await t.scrollUntilVisible(find.text('Keluar'), 200);
     await t.tap(find.text('Keluar'));
     await t.pumpAndSettle();
     await t.tap(find.text('Keluar').last);
@@ -125,6 +129,8 @@ void main() {
 
   testWidgets('Keluar dibatalkan tidak memanggil signOut', (t) async {
     await pump(t);
+    // Tombol Keluar ada di bawah menu pengaturan; gulir dulu.
+    await t.scrollUntilVisible(find.text('Keluar'), 200);
     await t.tap(find.text('Keluar'));
     await t.pumpAndSettle();
     await t.tap(find.text('Batal'));

@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format.dart';
+import '../../../core/l10n/strings.dart';
+import '../../../core/ui/filter_chips.dart';
 import '../../../core/ui/app_fab.dart';
 import '../../../core/ui/error_retry.dart';
 import '../../../core/ui/section_header.dart';
@@ -12,6 +14,7 @@ import '../../../core/ui/top_bar.dart';
 import '../../profile/ui/profile_controller.dart';
 import '../../courses/ui/courses_controller.dart';
 import '../domain/task.dart';
+import '../domain/task_filter.dart';
 import '../domain/task_groups.dart';
 import 'summary_card.dart';
 import 'task_card.dart';
@@ -23,7 +26,13 @@ class TasksScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cc = context.cc;
+    final s = context.s;
     final tasks = ref.watch(tasksControllerProvider);
+    final coursesAsync = ref.watch(coursesControllerProvider);
+    final courses = coursesAsync.value ?? const [];
+    final rawFilter = ref.watch(taskFilterProvider);
+    // Filter ke matkul yang sudah dihapus diperlakukan sebagai "Semua".
+    final filter = rawFilter.withCourse(sanitizeCourseId(coursesAsync, rawFilter.courseId));
     // Profil belum termuat / gagal: sapaan polos, daftar tetap tampil.
     final profile = ref.watch(profileControllerProvider).value;
     return Scaffold(
@@ -36,47 +45,88 @@ class TasksScreen extends ConsumerWidget {
             avatarPath: profile?.avatarPath,
             initials: profile?.initials ?? '?',
             actions: [
+              TopBarAction(icon: Icons.search_rounded, tooltip: s.search, onPressed: () => context.push('/search')),
               TopBarAction(
                 icon: Icons.calendar_month_rounded,
-                tooltip: 'Kalender',
+                tooltip: s.calendar,
                 onPressed: () => context.go('/calendar'),
               ),
             ],
           ),
         ),
       ),
-      floatingActionButton: AppFab(tooltip: 'Tambah tugas', onPressed: () => context.push('/tasks/new')),
+      floatingActionButton: AppFab(tooltip: s.addTask, onPressed: () => context.push('/tasks/new')),
       body: tasks.when(
         loading: () => const SkeletonList(hero: true),
         error: (_, _) => ErrorRetry(onRetry: () => ref.invalidate(tasksControllerProvider)),
         data: (list) {
           final now = ref.watch(clockProvider)();
-          final g = groupTasks(list, now);
-          if (g.isEmpty) {
-            return EmptyState(
-              icon: Icons.checklist_rounded,
-              tileGradient: cc.primaryGradient,
-              message: 'Belum ada tugas. Tekan + untuk menambah.',
-            );
+          if (list.isEmpty) {
+            return EmptyState(icon: Icons.checklist_rounded, tileGradient: cc.primaryGradient, message: s.noTasks);
           }
+          // Kartu ringkasan selalu memakai semua tugas; daftar di bawahnya ikut filter.
+          final all = groupTasks(list, now);
+          final g = groupTasks(applyTaskFilter(list, filter, now), now);
+          final notifier = ref.read(taskFilterProvider.notifier);
           return ListView(
             // Ruang untuk nav mengambang + FAB di atasnya.
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, kNavClearance + 64),
+            padding: const EdgeInsets.fromLTRB(0, 8, 0, kNavClearance + 64),
             children: [
-              SummaryCard(summary: summarize(g), now: now),
-              for (final (label, items, dot) in [
-                ('Terlambat', g.overdue, cc.red),
-                ('Hari ini', g.today, cc.yellow),
-                ('Akan datang', g.upcoming, null),
-                ('Tanpa deadline', g.noDate, null),
-                ('Selesai', g.done, null),
-              ])
-                if (items.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  SectionHeader(title: label, meta: '${items.length} tugas', dot: dot),
-                  const SizedBox(height: 10),
-                  for (final t in items) _TaskTile(task: t, overdue: identical(items, g.overdue)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: SummaryCard(summary: summarize(all, s), now: now),
+              ),
+              const SizedBox(height: 12),
+              FilterChipBar(
+                groups: [
+                  FilterChipGroup<TaskStatusFilter>(
+                    selected: filter.status,
+                    onSelected: notifier.setStatus,
+                    options: [
+                      FilterOption(TaskStatusFilter.all, s.all),
+                      FilterOption(TaskStatusFilter.active, s.notDone),
+                      FilterOption(TaskStatusFilter.today, s.today),
+                      FilterOption(TaskStatusFilter.overdue, s.overdue),
+                      FilterOption(TaskStatusFilter.done, s.done),
+                    ],
+                  ),
+                  if (courses.isNotEmpty)
+                    FilterChipGroup<String?>(
+                      selected: filter.courseId,
+                      onSelected: (id) => notifier.setCourse(id == filter.courseId ? null : id),
+                      options: [
+                        FilterOption(null, s.allCourses),
+                        for (final c in courses) FilterOption(c.id, c.name, color: Color(c.color)),
+                      ],
+                    ),
                 ],
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (g.isEmpty) ...[
+                      const SizedBox(height: 32),
+                      Text(s.noTasksMatch, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
+                      Center(child: TextButton(onPressed: notifier.reset, child: Text(s.all))),
+                    ],
+                    for (final (label, items, dot) in [
+                      (s.overdue, g.overdue, cc.red),
+                      (s.today, g.today, cc.yellow),
+                      (s.upcoming, g.upcoming, null),
+                      (s.noDeadline, g.noDate, null),
+                      (s.done, g.done, null),
+                    ])
+                      if (items.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        SectionHeader(title: label, meta: s.taskCount(items.length), dot: dot),
+                        const SizedBox(height: 10),
+                        for (final t in items) _TaskTile(task: t, overdue: identical(items, g.overdue)),
+                      ],
+                  ],
+                ),
+              ),
             ],
           );
         },
@@ -102,6 +152,7 @@ class _TaskTile extends ConsumerWidget {
     final course = task.courseId == null ? null : ref.watch(courseByIdProvider)[task.courseId];
     final ctrl = ref.read(tasksControllerProvider.notifier);
     final cc = context.cc;
+    final s = context.s;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Dismissible(
@@ -116,7 +167,7 @@ class _TaskTile extends ConsumerWidget {
             children: [
               Icon(Icons.delete_outline_rounded, color: cc.onPrimary),
               const SizedBox(width: 6),
-              Text('Hapus', style: Theme.of(context).textTheme.labelLarge!.copyWith(color: cc.onPrimary)),
+              Text(s.delete, style: Theme.of(context).textTheme.labelLarge!.copyWith(color: cc.onPrimary)),
             ],
           ),
         ),
@@ -127,20 +178,20 @@ class _TaskTile extends ConsumerWidget {
             await ctrl.remove(task);
             _snack(
               messenger,
-              'Tugas dihapus',
+              s.taskDeleted,
               action: SnackBarAction(
-                label: 'Urungkan',
+                label: s.undo,
                 onPressed: () async {
                   try {
                     await ctrl.restore(task);
                   } catch (_) {
-                    _snack(messenger, 'Gagal mengembalikan tugas.');
+                    _snack(messenger, s.restoreFailed);
                   }
                 },
               ),
             );
           } catch (_) {
-            _snack(messenger, 'Gagal menghapus. Coba lagi.');
+            _snack(messenger, s.deleteFailed);
           }
         },
         child: TaskCard(
@@ -152,7 +203,7 @@ class _TaskTile extends ConsumerWidget {
             try {
               await ctrl.toggle(task);
             } catch (_) {
-              _snack(messenger, 'Gagal menyimpan. Coba lagi.');
+              _snack(messenger, s.saveFailed);
             }
           },
         ),

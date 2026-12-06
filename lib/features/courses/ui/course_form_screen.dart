@@ -10,6 +10,7 @@ import '../../../core/ui/theme/catatin_colors.dart';
 import '../../../core/validation.dart';
 import '../domain/course.dart';
 import 'courses_controller.dart';
+import '../../../core/l10n/strings.dart';
 
 class CourseFormScreen extends ConsumerStatefulWidget {
   const CourseFormScreen({super.key, this.courseId});
@@ -85,7 +86,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
   Future<void> _save() async {
     final validForm = _formKey.currentState!.validate();
     final validTime = _end > _start;
-    setState(() => _timeError = validTime ? null : 'Jam selesai harus setelah jam mulai');
+    setState(() => _timeError = validTime ? null : context.s.endAfterStart);
     if (!validForm || !validTime || _saving) return;
 
     final rawMax = _maxAbsences.text.trim();
@@ -113,7 +114,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal menyimpan. Coba lagi.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.s.saveFailed)));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -123,9 +124,9 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
   Future<void> _delete() async {
     final ok = await showConfirmDialog(
       context,
-      title: 'Hapus mata kuliah?',
-      body: 'Tugas, flashcard, dan catatan terkait tidak ikut terhapus.',
-      confirmLabel: 'Hapus',
+      title: context.s.deleteCourseTitle,
+      body: context.s.deleteCourseBody,
+      confirmLabel: context.s.delete,
     );
     if (!ok || !mounted) return;
     try {
@@ -133,7 +134,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal menghapus. Coba lagi.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.s.deleteFailed)));
       }
     }
   }
@@ -144,13 +145,14 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
     final cc = context.cc;
     final text = Theme.of(context).textTheme;
     final swatches = [...courseColors, ?_legacyColor];
+    final s = context.s;
     return FormScaffold(
-      title: _isEdit ? 'Ubah Mata Kuliah' : 'Mata Kuliah Baru',
-      submitLabel: 'Simpan',
+      title: _isEdit ? s.editCourse : s.newCourse,
+      submitLabel: s.save,
       onSubmit: _save,
       saving: _saving,
       secondary: _isEdit
-          ? AppButton(label: 'Hapus mata kuliah', variant: AppButtonVariant.danger, onPressed: _saving ? null : _delete)
+          ? AppButton(label: s.deleteCourse, variant: AppButtonVariant.danger, onPressed: _saving ? null : _delete)
           : null,
       body: Form(
         key: _formKey,
@@ -159,37 +161,37 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
           children: [
             TextFormField(
               controller: _name,
-              decoration: const InputDecoration(labelText: 'Nama *'),
+              decoration: InputDecoration(labelText: s.nameField),
               validator: (v) => requiredText(v, max: 100),
             ),
             const SizedBox(height: 18),
             TextFormField(
               controller: _lecturer,
-              decoration: const InputDecoration(labelText: 'Dosen'),
+              decoration: InputDecoration(labelText: s.lecturer),
               validator: (v) => optionalText(v, max: 100),
             ),
             const SizedBox(height: 18),
             TextFormField(
               controller: _room,
-              decoration: const InputDecoration(labelText: 'Ruangan'),
+              decoration: InputDecoration(labelText: s.room),
               validator: (v) => optionalText(v, max: 50),
             ),
             const SizedBox(height: 18),
             DropdownButtonFormField<int>(
               initialValue: _day,
-              decoration: const InputDecoration(labelText: 'Hari *'),
-              items: [for (var i = 0; i < 7; i++) DropdownMenuItem(value: i + 1, child: Text(dayNames[i]))],
+              decoration: InputDecoration(labelText: s.dayField),
+              items: [for (var i = 0; i < 7; i++) DropdownMenuItem(value: i + 1, child: Text(s.dayNames[i]))],
               onChanged: (v) => setState(() => _day = v ?? 1),
             ),
             const SizedBox(height: 18),
             Row(
               children: [
                 Expanded(
-                  child: _TimeField(label: 'Jam mulai *', minute: _start, onTap: () => _pickTime(true)),
+                  child: _TimeField(label: s.startTime, minute: _start, onTap: () => _pickTime(true)),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: _TimeField(label: 'Jam selesai *', minute: _end, onTap: () => _pickTime(false)),
+                  child: _TimeField(label: s.endTime, minute: _end, onTap: () => _pickTime(false)),
                 ),
               ],
             ),
@@ -207,7 +209,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Tidak masuk',
+                        s.absent,
                         style: text.labelLarge?.copyWith(color: cc.textPrimary, fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 8),
@@ -222,7 +224,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('$_absentCount kali', style: text.bodyMedium),
+                            Text(s.timesCount(_absentCount), style: text.bodyMedium),
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -253,7 +255,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Batas tidak masuk',
+                        s.absenceLimit,
                         style: text.labelLarge?.copyWith(color: cc.textPrimary, fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 8),
@@ -263,7 +265,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
                         decoration: InputDecoration(
                           filled: true,
                           fillColor: cc.card,
-                          hintText: 'Mis. 3',
+                          hintText: s.absenceLimitHint,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(16),
@@ -278,7 +280,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
                           final trimmed = v?.trim() ?? '';
                           if (trimmed.isEmpty) return null;
                           final n = int.tryParse(trimmed);
-                          if (n == null || n < 1 || n > 50) return 'Angka 1–50';
+                          if (n == null || n < 1 || n > 50) return s.number1to50;
                           return null;
                         },
                       ),
@@ -288,7 +290,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
               ],
             ),
             const SizedBox(height: 18),
-            Text('Warna', style: text.labelLarge),
+            Text(s.color, style: text.labelLarge),
             const SizedBox(height: 4),
             Wrap(
               children: [
@@ -349,7 +351,7 @@ class _Swatch extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: 'Warna',
+      label: context.s.color,
       child: InkResponse(
         onTap: onTap,
         radius: 24,

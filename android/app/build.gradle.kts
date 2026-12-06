@@ -15,17 +15,21 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.aabdlkarm.catatin_app"
-    compileSdk = flutter.compileSdkVersion
+    namespace = "app.project.barubangunbobo"
+    // flutter_local_notifications 23 dan androidx.core terbaru mewajibkan API 37 untuk kompilasi
+    // (tidak mengubah minSdk/targetSdk).
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // Dibutuhkan flutter_local_notifications (java.time di Android lama).
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
-        applicationId = "com.aabdlkarm.catatin_app"
+        applicationId = "app.project.barubangunbobo"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         // Diambil dari "version" di pubspec.yaml.
@@ -64,4 +68,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Aplikasi berjalan offline: tidak meminta izin internet.
          allowBackup default (true): data ikut Auto Backup Android ke akun Google pengguna. -->
+    <!-- Pengingat tugas & kelas (Android 13+ meminta izin saat dipakai). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Menjadwalkan ulang pengingat setelah HP dinyalakan ulang. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application
         android:label="Catatin"
         android:name="${applicationName}"
@@ -22,6 +26,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- flutter_local_notifications: menampilkan notifikasi terjadwal dan
+             menjadwalkan ulang setelah boot / pembaruan aplikasi. -->
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
         <!-- Dipakai Flutter untuk membuat GeneratedPluginRegistrant. Jangan dihapus. -->
         <meta-data
             android:name="flutterEmbedding"

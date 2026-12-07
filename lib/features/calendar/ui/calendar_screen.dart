@@ -78,7 +78,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   Widget _body(BuildContext context, List<Course> courses, List<Task> tasks) {
     final entries = entriesForDay(_selected, courses, tasks);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, kNavClearance + 64),
+      padding: EdgeInsets.fromLTRB(20, 8, 20, navBottomPadding(context)),
       children: [
         CalendarCard(
           focused: _focused,

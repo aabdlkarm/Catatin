@@ -9,6 +9,7 @@ import 'app.dart';
 import 'core/l10n/strings.dart';
 import 'core/riverpod.dart';
 import 'core/storage/local_store.dart';
+import 'core/storage/schema.dart';
 import 'features/auth/data/local_auth_repository.dart';
 import 'features/auth/domain/auth_repository.dart';
 import 'features/notifications/data/local_notification_scheduler.dart';
@@ -21,6 +22,8 @@ Future<void> main() async {
   // Semua data disimpan lokal di folder dokumen aplikasi (tanpa server).
   final docs = await getApplicationDocumentsDirectory();
   final store = LocalStore(Directory('${docs.path}/catatin'));
+  // Bawa data lama ke versi skema terbaru sebelum ada yang membacanya.
+  await migrateStore(store);
   final auth = await LocalAuthRepository.open(store);
   // Bahasa harus diketahui sebelum frame pertama.
   final settings = await LocalSettingsRepository(store).load();

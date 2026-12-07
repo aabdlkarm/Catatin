@@ -12,12 +12,22 @@ import '../../courses/domain/course.dart';
 import '../../courses/ui/courses_controller.dart';
 import '../../progress/ui/study_sessions_controller.dart';
 import '../domain/flashcard.dart';
+import '../domain/srs.dart';
 import 'flashcards_controller.dart';
 
+/// Mode belajar flashcard.
+///
+/// Mode ulang (bawaan): hanya kartu yang jatuh tempo, diurutkan dari yang
+/// paling lama menunggu lalu kartu baru. Setelah dibalik, kartu dinilai
+/// Lupa / Ragu / Ingat dan jadwal berikutnya disimpan. Kartu yang dinilai
+/// Lupa diulang lagi di akhir sesi.
+///
+/// Mode latihan: semua kartu, tanpa penilaian; jadwal tidak berubah.
 class StudyScreen extends ConsumerStatefulWidget {
-  const StudyScreen({super.key, this.courseId});
+  const StudyScreen({super.key, this.courseId, this.practice = false});
 
   final String? courseId;
+  final bool practice;
 
   @override
   ConsumerState<StudyScreen> createState() => _StudyScreenState();
@@ -27,6 +37,13 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
   final _pages = PageController();
   int _index = 0;
   bool _showBack = false;
+  late bool _practice = widget.practice;
+
+  /// Urutan id kartu sesi ini; dibuat sekali saat data pertama termuat.
+  List<String>? _queue;
+  final _graded = <String>{};
+  bool _grading = false;
+  bool _finished = false;
 
   // Pencatatan sesi untuk ringkasan belajar.
   late final DateTime Function() _clock = ref.read(clockProvider);
@@ -68,6 +85,58 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
     if (_showBack && _currentId != null) _flipped.add(_currentId!);
   });
 
+  List<String> _buildQueue(List<Flashcard> list, DateTime now) {
+    if (_practice) return [for (final f in list) f.id];
+    final due = [
+      for (final (i, f) in list.indexed)
+        if (f.isDue(now)) (i, f),
+    ];
+    // Urutan stabil: jadwal dulu, lalu urutan daftar.
+    due.sort((a, b) {
+      final c = compareDue(a.$2.schedule, b.$2.schedule);
+      return c != 0 ? c : a.$1.compareTo(b.$1);
+    });
+    return [for (final (_, f) in due) f.id];
+  }
+
+  void _startPractice() => setState(() {
+    _practice = true;
+    _queue = null;
+    _index = 0;
+    _showBack = false;
+    _finished = false;
+  });
+
+  Future<void> _grade(Flashcard card, ReviewGrade grade) async {
+    if (_grading) return;
+    _grading = true;
+    try {
+      await ref.read(flashcardsControllerProvider.notifier).review(card, grade);
+    } catch (_) {
+      _grading = false;
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.s.saveFailed)));
+      }
+      return;
+    }
+    if (!mounted) return;
+    final queue = _queue!;
+    final last = _index >= queue.length - 1;
+    setState(() {
+      _graded.add(card.id);
+      // Kartu yang terlupa diulang lagi sebelum sesi selesai.
+      if (grade == ReviewGrade.again) queue.add(card.id);
+      if (last && grade != ReviewGrade.again) _finished = true;
+    });
+    if (!_finished) {
+      // Tunggu PageView membangun ulang dengan jumlah halaman baru.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _pages.hasClients) _pages.nextPage(duration: _turn, curve: Curves.easeOut);
+      });
+    }
+    _grading = false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final cc = context.cc;
@@ -84,9 +153,34 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
         data: (all) {
           final list = all.where((f) => widget.courseId == null || f.courseId == widget.courseId).toList();
           if (list.isEmpty) return Center(child: Text(s.noCards));
-          final i = _index.clamp(0, list.length - 1);
-          _currentId = list[i].id;
-          _seen.add(list[i].id);
+          final now = _clock();
+          _queue ??= _buildQueue(list, now);
+          if (_finished) {
+            return _EndView(
+              icon: Icons.celebration_rounded,
+              title: s.sessionDone,
+              body: s.sessionDoneBody(_graded.length),
+              primaryLabel: s.finish,
+              onPrimary: () => Navigator.of(context).maybePop(),
+            );
+          }
+          final cardById = {for (final f in list) f.id: f};
+          final queue = [for (final id in _queue!) ?cardById[id]];
+          if (queue.isEmpty) {
+            final upcoming = list.map((f) => f.schedule.dueAt).nonNulls.toList()..sort();
+            return _EndView(
+              icon: Icons.task_alt_rounded,
+              title: s.allCaughtUp,
+              body: s.allCaughtUpBody,
+              detail: upcoming.isEmpty ? null : s.nextDue(formatDue(upcoming.first)),
+              primaryLabel: s.practiceAll,
+              onPrimary: _startPractice,
+            );
+          }
+          final i = _index.clamp(0, queue.length - 1);
+          final current = queue[i];
+          _currentId = current.id;
+          _seen.add(current.id);
           return SafeArea(
             top: false,
             child: Column(
@@ -98,7 +192,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
                       Expanded(
                         child: LinearProgressIndicator(
                           key: const ValueKey('study-progress'),
-                          value: (i + 1) / list.length,
+                          value: (i + 1) / queue.length,
                           minHeight: 8,
                           borderRadius: BorderRadius.circular(4),
                           color: cc.primary,
@@ -106,24 +200,38 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      Text('${i + 1} / ${list.length}', style: text.labelLarge),
+                      Text('${i + 1} / ${queue.length}', style: text.labelLarge),
                     ],
                   ),
                 ),
                 Expanded(
                   child: PageView.builder(
                     controller: _pages,
-                    itemCount: list.length,
+                    itemCount: queue.length,
                     onPageChanged: (p) => setState(() {
                       _index = p;
                       _showBack = false;
                     }),
                     itemBuilder: (context, p) => _CardFace(
-                      card: list[p],
-                      course: list[p].courseId == null ? null : byId[list[p].courseId],
+                      // Kartu yang diulang muncul lagi di halaman lain: kunci per halaman.
+                      key: ValueKey('page-$p'),
+                      card: queue[p],
+                      course: queue[p].courseId == null ? null : byId[queue[p].courseId],
                       showBack: p == i && _showBack,
                       onTap: _flip,
                     ),
+                  ),
+                ),
+                // Tinggi tetap agar kartu tidak bergeser saat tombol nilai muncul.
+                SizedBox(
+                  height: 68,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                    child: _practice
+                        ? Center(child: Text(s.practiceHint, textAlign: TextAlign.center, style: text.bodySmall))
+                        : _showBack
+                        ? _GradeBar(card: current, now: now, onGrade: (g) => _grade(current, g))
+                        : Center(child: Text(s.gradePrompt, textAlign: TextAlign.center, style: text.bodySmall)),
                   ),
                 ),
                 Row(
@@ -140,7 +248,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
                     _RoundButton(
                       icon: Icons.chevron_right_rounded,
                       tooltip: s.nextCard,
-                      onPressed: i == list.length - 1
+                      onPressed: i == queue.length - 1
                           ? null
                           : () => _pages.nextPage(duration: _turn, curve: Curves.easeOut),
                     ),
@@ -159,9 +267,107 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
   }
 }
 
+/// Tiga tombol nilai; label kecil menunjukkan kapan kartu muncul lagi.
+class _GradeBar extends StatelessWidget {
+  const _GradeBar({required this.card, required this.now, required this.onGrade});
+
+  final Flashcard card;
+  final DateTime now;
+  final ValueChanged<ReviewGrade> onGrade;
+
+  @override
+  Widget build(BuildContext context) {
+    final cc = context.cc;
+    final s = context.s;
+    String after(ReviewGrade g) =>
+        g == ReviewGrade.again ? s.relearnSoon : s.intervalDays(card.schedule.review(g, now).intervalDays);
+    Widget button(ReviewGrade g, String label, Color fg, Color bg) => Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: FilledButton(
+          key: ValueKey('grade-${g.name}'),
+          style: FilledButton.styleFrom(
+            backgroundColor: bg,
+            foregroundColor: fg,
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          ),
+          onPressed: () => onGrade(g),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(label, style: Theme.of(context).textTheme.labelLarge!.copyWith(color: fg)),
+              Text(after(g), style: Theme.of(context).textTheme.bodySmall!.copyWith(color: fg)),
+            ],
+          ),
+        ),
+      ),
+    );
+    return Row(
+      children: [
+        button(ReviewGrade.again, s.gradeAgain, cc.red, cc.redSoft),
+        button(ReviewGrade.hard, s.gradeHard, cc.primaryStrong, cc.primarySoft),
+        button(ReviewGrade.good, s.gradeGood, cc.onPrimary, cc.primary),
+      ],
+    );
+  }
+}
+
+/// Tampilan akhir: sesi selesai, atau tidak ada kartu yang jatuh tempo.
+class _EndView extends StatelessWidget {
+  const _EndView({
+    required this.icon,
+    required this.title,
+    required this.body,
+    this.detail,
+    required this.primaryLabel,
+    required this.onPrimary,
+  });
+
+  final IconData icon;
+  final String title;
+  final String body;
+  final String? detail;
+  final String primaryLabel;
+  final VoidCallback onPrimary;
+
+  @override
+  Widget build(BuildContext context) {
+    final cc = context.cc;
+    final text = Theme.of(context).textTheme;
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(gradient: cc.primaryGradient, shape: BoxShape.circle),
+              child: Icon(icon, size: 36, color: cc.onPrimary),
+            ),
+            const SizedBox(height: 20),
+            Text(title, textAlign: TextAlign.center, style: text.titleLarge),
+            const SizedBox(height: 8),
+            Text(body, textAlign: TextAlign.center, style: text.bodyMedium),
+            if (detail != null) ...[
+              const SizedBox(height: 8),
+              Text(detail!, textAlign: TextAlign.center, style: text.bodySmall),
+            ],
+            const SizedBox(height: 24),
+            FilledButton(onPressed: onPrimary, child: Text(primaryLabel)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Kartu belajar radius 32 dengan animasi flip 3D sumbu-Y (UI-FC-4).
 class _CardFace extends StatefulWidget {
   const _CardFace({
+    super.key,
     required this.card,
     required this.course,
     required this.showBack,

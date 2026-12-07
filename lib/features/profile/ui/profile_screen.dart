@@ -16,6 +16,8 @@ import '../../../core/ui/top_bar.dart';
 import '../../../core/validation.dart';
 import '../../backup/domain/backup.dart';
 import '../../backup/ui/backup_actions.dart';
+import '../../settings/domain/app_settings.dart';
+import '../../settings/ui/appearance_sheet.dart';
 import '../../settings/ui/settings_controller.dart';
 import '../domain/profile.dart';
 import 'profile_controller.dart';
@@ -170,7 +172,7 @@ class ProfileScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => ErrorRetry(onRetry: () => ref.invalidate(profileControllerProvider)),
         data: (p) => ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, kNavClearance),
+          padding: EdgeInsets.fromLTRB(20, 8, 20, navBottomPadding(context, withFab: false)),
           children: [
             _ProfileHero(profile: p, onPhoto: () => _photo(context, ref), onRename: () => _rename(context, ref, p)),
             const SizedBox(height: 24),
@@ -198,6 +200,20 @@ class ProfileScreen extends ConsumerWidget {
                   title: s.language,
                   subtitle: settings.language.nativeName,
                   onTap: () => _language(context, ref),
+                ),
+                _MenuItem(
+                  key: const ValueKey('menu-appearance'),
+                  icon: Icons.palette_rounded,
+                  color: cc.primary,
+                  title: s.appearance,
+                  subtitle: '${switch (settings.themeMode) {
+                    AppThemeMode.system => s.themeSystem,
+                    AppThemeMode.light => s.themeLight,
+                    AppThemeMode.dark => s.themeDark,
+                  }} · ${s.accentName(settings.accent.name)}',
+                  onTap: () => showAppearanceSheet(context, onSaveFailed: () {
+                    if (context.mounted) _snack(context, context.s.saveFailed);
+                  }),
                 ),
                 _MenuItem(
                   key: const ValueKey('menu-notifications'),

@@ -6,6 +6,7 @@ class FakeTaskRepository implements TaskRepository {
 
   final List<Task> items;
   final added = <TaskDraft>[];
+  final updated = <(String, TaskDraft)>[];
   final doneCalls = <(String, bool)>[];
   final deleted = <String>[];
   final restored = <Task>[];
@@ -36,6 +37,25 @@ class FakeTaskRepository implements TaskRepository {
         isDone: false,
         createdAt: DateTime.now(),
       ),
+    );
+  }
+
+  @override
+  Future<void> update(String id, TaskDraft d) async {
+    if (failWrite) throw Exception('write gagal');
+    updated.add((id, d));
+    final i = items.indexWhere((t) => t.id == id);
+    if (i < 0) return;
+    final old = items[i];
+    items[i] = Task(
+      id: id,
+      title: d.title.trim(),
+      description: d.description,
+      dueAt: d.dueAt,
+      courseId: d.courseId,
+      isDone: old.isDone,
+      createdAt: old.createdAt,
+      completedAt: old.completedAt,
     );
   }
 

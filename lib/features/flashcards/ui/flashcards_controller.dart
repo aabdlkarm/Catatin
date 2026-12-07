@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/format.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../domain/flashcard.dart';
 import '../domain/flashcard_repository.dart';
+import '../domain/srs.dart';
 
 class FlashcardsController extends AsyncNotifier<List<Flashcard>> {
   @override
@@ -16,6 +18,24 @@ class FlashcardsController extends AsyncNotifier<List<Flashcard>> {
   Future<void> add(FlashcardDraft d) async {
     await _repo.add(d);
     ref.invalidateSelf();
+  }
+
+  Future<void> edit(String id, FlashcardDraft d) async {
+    await _repo.update(id, d);
+    ref.invalidateSelf();
+  }
+
+  /// Nilai kartu di mode belajar lalu simpan jadwal barunya.
+  /// State diperbarui di tempat agar mode belajar tidak berkedip memuat ulang.
+  Future<CardSchedule> review(Flashcard card, ReviewGrade grade) async {
+    final now = ref.read(clockProvider)();
+    final next = card.schedule.review(grade, now);
+    await _repo.saveReview(card.id, next, now);
+    final cur = state.value;
+    if (cur != null) {
+      state = AsyncData([for (final c in cur) c.id == card.id ? c.withReview(next, now) : c]);
+    }
+    return next;
   }
 
   Future<void> remove(String id) async {

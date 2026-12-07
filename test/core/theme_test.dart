@@ -33,4 +33,38 @@ void main() {
     );
     expect(c, same(CatatinColors.light));
   });
+
+  test('aksen ungu + terang = token Figma persis', () {
+    expect(CatatinColors.from(0xFF6C52E7, Brightness.light), same(CatatinColors.light));
+  });
+
+  double contrast(Color a, Color b) {
+    final la = a.computeLuminance(), lb = b.computeLuminance();
+    final hi = la > lb ? la : lb, lo = la > lb ? lb : la;
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  for (final seed in [0xFF6C52E7, 0xFF2563EB, 0xFF0F766E, 0xFF15803D, 0xFFD9480F, 0xFFDB2777, 0xFFC53030, 0xFF475569]) {
+    for (final b in Brightness.values) {
+      test('palet ${seed.toRadixString(16)} $b: teks terbaca', () {
+        final c = CatatinColors.from(seed, b);
+        expect(c.brightness, b);
+        expect(contrast(c.textPrimary, c.card), greaterThan(7));
+        expect(contrast(c.textPrimary, c.page), greaterThan(7));
+        expect(contrast(c.textSecondary, c.card), greaterThan(4.5));
+        expect(contrast(c.primaryStrong, c.primarySoft), greaterThan(4.5));
+        expect(contrast(c.onPrimary, c.primary), greaterThan(3));
+        final t = buildTheme(c);
+        expect(t.brightness, b);
+        expect(t.scaffoldBackgroundColor, c.page);
+      });
+    }
+  }
+
+  test('lerp antar palet berjalan mulus', () {
+    final a = CatatinColors.light, d = CatatinColors.from(0xFF6C52E7, Brightness.dark);
+    expect(a.lerp(d, 0).page, a.page);
+    expect(a.lerp(d, 1).page, d.page);
+    expect(a.lerp(d, 1).isDark, isTrue);
+  });
 }

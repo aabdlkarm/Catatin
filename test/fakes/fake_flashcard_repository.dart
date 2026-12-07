@@ -1,5 +1,6 @@
 import 'package:catatin_app/features/flashcards/domain/flashcard.dart';
 import 'package:catatin_app/features/flashcards/domain/flashcard_repository.dart';
+import 'package:catatin_app/features/flashcards/domain/srs.dart';
 
 class FakeFlashcardRepository implements FlashcardRepository {
   FakeFlashcardRepository([List<Flashcard>? initial]) : items = [...?initial];
@@ -7,6 +8,8 @@ class FakeFlashcardRepository implements FlashcardRepository {
   final List<Flashcard> items;
   final added = <FlashcardDraft>[];
   final deleted = <String>[];
+  final updated = <(String, FlashcardDraft)>[];
+  final reviews = <(String, CardSchedule)>[];
   bool failFetch = false;
   bool failWrite = false;
 
@@ -33,6 +36,32 @@ class FakeFlashcardRepository implements FlashcardRepository {
   }
 
   @override
+  Future<void> update(String id, FlashcardDraft d) async {
+    if (failWrite) throw Exception('write gagal');
+    updated.add((id, d));
+    final i = items.indexWhere((f) => f.id == id);
+    if (i < 0) return;
+    final old = items[i];
+    items[i] = Flashcard(
+      id: id,
+      front: d.front.trim(),
+      back: d.back.trim(),
+      courseId: d.courseId,
+      createdAt: old.createdAt,
+      schedule: old.schedule,
+      reviewedAt: old.reviewedAt,
+    );
+  }
+
+  @override
+  Future<void> saveReview(String id, CardSchedule s, DateTime reviewedAt) async {
+    if (failWrite) throw Exception('write gagal');
+    reviews.add((id, s));
+    final i = items.indexWhere((f) => f.id == id);
+    if (i >= 0) items[i] = items[i].withReview(s, reviewedAt);
+  }
+
+  @override
   Future<void> delete(String id) async {
     if (failWrite) throw Exception('write gagal');
     deleted.add(id);
@@ -48,5 +77,5 @@ class FakeFlashcardRepository implements FlashcardRepository {
   }
 }
 
-Flashcard card(String id, String front, String back, {String? courseId}) =>
-    Flashcard(id: id, front: front, back: back, courseId: courseId, createdAt: DateTime(2026, 11, 1));
+Flashcard card(String id, String front, String back, {String? courseId, CardSchedule schedule = const CardSchedule()}) =>
+    Flashcard(id: id, front: front, back: back, courseId: courseId, createdAt: DateTime(2026, 11, 1), schedule: schedule);

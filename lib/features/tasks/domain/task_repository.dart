@@ -7,6 +7,9 @@ import 'task.dart';
 abstract class TaskRepository {
   Future<List<Task>> fetchAll();
   Future<void> add(TaskDraft d);
+
+  /// Ubah judul, deskripsi, deadline, dan matkul. Status selesai tetap.
+  Future<void> update(String id, TaskDraft d);
   Future<void> setDone(String id, bool done);
   Future<void> delete(String id);
 

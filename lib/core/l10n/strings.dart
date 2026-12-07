@@ -130,6 +130,11 @@ class S {
   String get pickDeadline => _t('Pilih deadline', 'Pick a deadline');
   String get clearDeadline => _t('Hapus deadline', 'Clear deadline');
   String get task => _t('Tugas', 'Task');
+  String get editTask => _t('Ubah Tugas', 'Edit Task');
+  String get deleteTaskTitle => _t('Hapus tugas?', 'Delete task?');
+  String deleteTaskBody(String title) =>
+      _t('"$title" akan dihapus permanen.', '"$title" will be deleted permanently.');
+  String get taskNotFound => _t('Tugas tidak ditemukan. Mungkin sudah dihapus.', 'Task not found. It may have been deleted.');
 
   // ---------- Kalender ----------
   String get calendar => _t('Kalender', 'Calendar');
@@ -184,8 +189,10 @@ class S {
   String get allCards => _t('Semua kartu', 'All cards');
   String cardCount(int n) => _t('$n kartu', n == 1 ? '1 card' : '$n cards');
   String get select => _t('Pilih', 'Select');
-  String get selectHint =>
-      _t('Tahan kartu atau ketuk Pilih untuk menghapus banyak.', 'Long-press a card or tap Select to delete several.');
+  String get selectHint => _t(
+    'Ketuk kartu untuk mengubah. Tahan atau ketuk Pilih untuk menghapus banyak.',
+    'Tap a card to edit it. Long-press or tap Select to delete several.',
+  );
   String get study => _t('Belajar', 'Study');
   String studyCourse(String name) => _t('Belajar · $name', 'Study · $name');
   String get studyMode => _t('MODE BELAJAR', 'STUDY MODE');
@@ -201,6 +208,30 @@ class S {
   String get newCard => _t('Kartu Baru', 'New Card');
   String get frontField => _t('Depan *', 'Front *');
   String get backField => _t('Belakang *', 'Back *');
+  String get editCard => _t('Ubah Kartu', 'Edit Card');
+  String get cardNotFound => _t('Kartu tidak ditemukan. Mungkin sudah dihapus.', 'Card not found. It may have been deleted.');
+
+  // Pengulangan berjarak
+  String get gradeAgain => _t('Lupa', 'Again');
+  String get gradeHard => _t('Ragu', 'Hard');
+  String get gradeGood => _t('Ingat', 'Good');
+  String get gradePrompt => _t('Balik kartu, lalu nilai seberapa ingat kamu.', 'Flip the card, then rate how well you knew it.');
+  String get relearnSoon => _t('<10 mnt', '<10 min');
+  String intervalDays(int n) => _t('$n hari', n == 1 ? '1 day' : '$n days');
+  String dueCards(int n) => _t('$n kartu jatuh tempo', n == 1 ? '1 card due' : '$n cards due');
+  String get allCaughtUp => _t('Semua kartu sudah diulang', 'All caught up');
+  String get allCaughtUpBody => _t(
+    'Tidak ada kartu yang jatuh tempo sekarang. Kartu muncul lagi sesuai jadwal ulangnya.',
+    'No cards are due right now. Cards come back on their review schedule.',
+  );
+  String nextDue(String when) => _t('Kartu berikutnya: $when', 'Next card: $when');
+  String get practiceAll => _t('Latihan semua kartu', 'Practice all cards');
+  String get practiceHint =>
+      _t('Mode latihan: jadwal ulang tidak berubah.', 'Practice mode: review schedule is not changed.');
+  String get sessionDone => _t('Sesi selesai', 'Session complete');
+  String sessionDoneBody(int n) =>
+      _t('Kerja bagus! $n kartu sudah dinilai.', n == 1 ? 'Nice work! 1 card reviewed.' : 'Nice work! $n cards reviewed.');
+  String get finish => _t('Selesai', 'Done');
 
   // ---------- Catatan ----------
   String get notes => _t('Notes', 'Notes');
@@ -237,6 +268,24 @@ class S {
   String get sectionData => _t('Data & cadangan', 'Data & backup');
   String get language => _t('Bahasa', 'Language');
   String get chooseLanguage => _t('Pilih bahasa', 'Choose language');
+
+  // ---------- Tampilan ----------
+  String get appearance => _t('Tampilan', 'Appearance');
+  String get themeModeLabel => _t('Mode', 'Mode');
+  String get themeSystem => _t('Sistem', 'System');
+  String get themeLight => _t('Terang', 'Light');
+  String get themeDark => _t('Gelap', 'Dark');
+  String get accentColor => _t('Warna aksen', 'Accent color');
+  String accentName(String key) => switch (key) {
+    'violet' => _t('Ungu', 'Violet'),
+    'blue' => _t('Biru', 'Blue'),
+    'teal' => _t('Teal', 'Teal'),
+    'green' => _t('Hijau', 'Green'),
+    'orange' => _t('Oranye', 'Orange'),
+    'pink' => _t('Merah muda', 'Pink'),
+    'red' => _t('Merah', 'Red'),
+    _ => _t('Abu', 'Slate'),
+  };
 
   // ---------- Notifikasi ----------
   String get notifications => _t('Notifikasi', 'Notifications');

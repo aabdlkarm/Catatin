@@ -24,6 +24,14 @@ class LocalTaskRepository implements TaskRepository {
   );
 
   @override
+  Future<void> update(String id, TaskDraft d) => _store.updateList(
+    _name,
+    (rows) => [
+      for (final r in rows) r['id'] == id ? {...r, ...d.toJson()} : r,
+    ],
+  );
+
+  @override
   Future<void> setDone(String id, bool done) => _store.updateList(
     _name,
     (rows) => [

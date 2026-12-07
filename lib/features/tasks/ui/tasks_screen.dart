@@ -70,7 +70,7 @@ class TasksScreen extends ConsumerWidget {
           final notifier = ref.read(taskFilterProvider.notifier);
           return ListView(
             // Ruang untuk nav mengambang + FAB di atasnya.
-            padding: const EdgeInsets.fromLTRB(0, 8, 0, kNavClearance + 64),
+            padding: EdgeInsets.fromLTRB(0, 8, 0, navBottomPadding(context)),
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -198,6 +198,7 @@ class _TaskTile extends ConsumerWidget {
           task: task,
           overdue: overdue,
           course: course,
+          onTap: () => context.push('/tasks/${task.id}'),
           onToggle: () async {
             final messenger = ScaffoldMessenger.of(context);
             try {

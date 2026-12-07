@@ -4,10 +4,11 @@
 
 **Catatin** adalah aplikasi Android (Flutter) untuk membantu mahasiswa mengatur kegiatan kuliah dari satu tempat:
 
-- **Tugas**: catat tugas beserta tenggat dan mata kuliahnya, tandai selesai, dan lihat ringkasannya.
+- **Tugas**: catat tugas beserta tenggat dan mata kuliahnya, tandai selesai, dan lihat ringkasannya. Ketuk tugas untuk mengubah atau menghapusnya.
 - **Mata kuliah & absensi**: atur jadwal mata kuliah (dosen, ruang, hari, jam), tambah mata kuliah baru langsung dari dropdown form, serta catat jumlah ketidakhadiran (*tidak masuk*) beserta batas maksimalnya.
 - **Kalender & jadwal kuliah**: lihat agenda harian bersama tenggat tugas.
-- **Flashcard**: buat kartu tanya-jawab per mata kuliah, pilih banyak kartu sekaligus (*multiselect*) untuk hapus massal, lalu belajar lewat mode *study* dengan animasi flip kartu 3D.
+- **Flashcard**: buat kartu tanya-jawab per mata kuliah, ketuk kartu untuk mengubahnya, pilih banyak kartu sekaligus (*multiselect*) untuk hapus massal, lalu belajar lewat mode *study* dengan animasi flip kartu 3D.
+- **Pengulangan berjarak (*spaced repetition*)**: mode belajar hanya menampilkan kartu yang jatuh tempo. Setelah dibalik, kartu dinilai **Lupa / Ragu / Ingat**, dan jadwal ulang berikutnya dihitung otomatis (versi sederhana SM-2). Kartu yang dinilai Lupa diulang lagi di akhir sesi. Bila tidak ada yang jatuh tempo, tersedia mode latihan semua kartu tanpa mengubah jadwal.
 - **Catatan**: tulis catatan dan kaitkan dengan mata kuliah.
 - **Profil**: ubah nama dan foto profil, lalu keluar.
 - **Notifikasi**: pengingat sebelum deadline tugas dan pengingat mingguan sebelum kelas dimulai. Waktu pengingat bisa diatur, ada saklar per jenis, dan tersedia notifikasi uji. Notifikasi yang diketuk membuka tab terkait.
@@ -78,10 +79,10 @@ test/
 | Rute | Layar |
 |---|---|
 | `/login` | Layar pembuka (tombol Mulai) |
-| `/tasks`, `/tasks/new` | Daftar tugas, tambah tugas |
+| `/tasks`, `/tasks/new`, `/tasks/:id` | Daftar tugas, tambah tugas, ubah tugas |
 | `/courses`, `/courses/new`, `/courses/:id` | Daftar mata kuliah & catatan absensi, form mata kuliah |
 | `/calendar` | Kalender agenda harian & tenggat tugas |
-| `/flashcards`, `/flashcards/new`, `/flashcards/study?course=` | Daftar kartu (mendukung pilih banyak untuk hapus massal), tambah kartu, mode belajar |
+| `/flashcards`, `/flashcards/new`, `/flashcards/:id`, `/flashcards/study?course=` | Daftar kartu (mendukung pilih banyak untuk hapus massal), tambah kartu, ubah kartu, mode belajar |
 | `/notes`, `/notes/new`, `/notes/:id` | Daftar catatan, editor |
 | `/profile` | Profil (ringkasan belajar, bahasa, notifikasi, ekspor/impor, keluar) |
 | `/profile/notifications` | Pengaturan notifikasi |
@@ -114,9 +115,21 @@ Semua data ada di folder dokumen aplikasi, subfolder `catatin/`:
 | `courses.json`, `tasks.json`, `flashcards.json`, `notes.json` | data per fitur |
 | `study_sessions.json` | riwayat sesi belajar flashcard (untuk ringkasan belajar) |
 | `settings.json` | bahasa dan preferensi notifikasi |
+| `meta.json` | versi skema data (`schema_version`) |
 | `files/avatar_*.jpg` | foto profil |
 
 Tidak ada sinkronisasi ke server.
+
+### Versi skema dan migrasi
+
+Bentuk data diberi nomor versi (`schemaVersion` di `lib/core/storage/schema.dart`, saat ini **2**) dan disimpan di `meta.json`. Saat aplikasi mulai, `migrateStore` membawa data lama ke versi terbaru sebelum ada yang membacanya. Data tanpa `meta.json` dianggap versi 1.
+
+| Versi | Perubahan |
+|---|---|
+| 1 | Versi awal |
+| 2 | Flashcard mendapat kolom jadwal ulang: `due_at`, `interval_days`, `ease`, `reps`, `lapses`, `reviewed_at` |
+
+Saat mengubah bentuk data: naikkan `schemaVersion`, lalu tambahkan migrasi di `_migrations`. Migrasi harus **idempoten** (aman dijalankan ulang) dan tidak memakai model aplikasi. Koleksi ditulis lebih dulu dan penanda versi paling akhir, jadi migrasi yang terputus cukup diulang. Data dari versi aplikasi yang lebih baru dibiarkan apa adanya.
 
 ### Cadangan JSON (pindah HP)
 
@@ -125,7 +138,7 @@ Profil → **Ekspor data (JSON)** menyimpan satu file `catatin-backup-YYYYMMDD-H
 ```json
 {
   "format": "catatin-backup",
-  "version": 1,
+  "version": 2,
   "exported_at": "…",
   "data": { "tasks": [], "courses": [], "flashcards": [], "notes": [], "study_sessions": [] },
   "profile": { "full_name": "…", "avatar_base64": "…" },
@@ -133,7 +146,7 @@ Profil → **Ekspor data (JSON)** menyimpan satu file `catatin-backup-YYYYMMDD-H
 }
 ```
 
-Sebelum data diganti, setiap baris divalidasi lewat model aplikasi. File asing, rusak, ber-id ganda, atau dibuat oleh versi aplikasi yang lebih baru ditolak tanpa mengubah apa pun. Impor **mengganti** seluruh data di perangkat, dan aplikasi meminta konfirmasi lebih dulu dengan menampilkan jumlah data di file.
+Versi file cadangan sama dengan versi skema data; cadangan lama dimigrasikan dulu, lalu setiap baris divalidasi lewat model aplikasi sebelum data diganti. File asing, rusak, ber-id ganda, atau dibuat oleh versi aplikasi yang lebih baru ditolak tanpa mengubah apa pun. Impor **mengganti** seluruh data di perangkat, dan aplikasi meminta konfirmasi lebih dulu dengan menampilkan jumlah data di file.
 
 ### Notifikasi
 
@@ -194,4 +207,5 @@ flutter test test/features/auth/login_screen_test.dart   # satu file
 - **Unit test** untuk model, validasi, format, pengelompokan tugas, dan entri kalender.
 - **Widget test** untuk setiap layar, memakai repository *fake* di `test/fakes/`.
 - **Test penyimpanan** untuk `LocalStore` dan repository lokal (di folder sementara), plus test alur aplikasi utuh (`test/core/local_app_test.dart` dan `test/core/new_features_app_test.dart` untuk ganti bahasa, notifikasi, serta ekspor→impor).
+- **Ubah data, jadwal ulang, dan migrasi**: algoritma pengulangan berjarak (`test/features/flashcards/srs_test.dart`), mode belajar dengan penilaian (`study_review_test.dart`), form ubah tugas & kartu (`task_edit_test.dart`, `flashcard_edit_test.dart`), serta migrasi skema dan cadangan lama (`test/core/storage/schema_test.dart`).
 - **Fitur baru**: rencana pengingat (`test/features/notifications`), ringkasan belajar (`test/features/progress`), pencarian (`test/features/search`), validasi cadangan (`test/features/backup`), filter tugas, dan teks dua bahasa (`test/core/strings_test.dart`).

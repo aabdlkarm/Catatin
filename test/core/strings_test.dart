@@ -51,4 +51,12 @@ void main() {
     final odd = AppSettings.fromJson({'language': 'fr', 'task_lead_minutes': 7, 'class_lead_minutes': 'x'});
     expect(odd, const AppSettings());
   });
+
+  test('AppSettings tema bolak-balik; nilai asing kembali ke sistem/ungu', () {
+    const s = AppSettings(themeMode: AppThemeMode.dark, accent: AppAccent.teal);
+    expect(AppSettings.fromJson(s.toJson()), s);
+    final odd = AppSettings.fromJson({'theme_mode': 'neon', 'accent': 42});
+    expect(odd.themeMode, AppThemeMode.system);
+    expect(odd.accent, AppAccent.violet);
+  });
 }

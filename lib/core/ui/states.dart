@@ -71,7 +71,7 @@ class SkeletonList extends StatelessWidget {
 
     return ListView(
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, kNavClearance),
+      padding: EdgeInsets.fromLTRB(20, 8, 20, navBottomPadding(context, withFab: false)),
       children: [
         if (hero) ...[
           Container(

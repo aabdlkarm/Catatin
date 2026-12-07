@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../../../core/storage/schema.dart';
 import '../../courses/domain/course.dart';
 import '../../flashcards/domain/flashcard.dart';
 import '../../notes/domain/note.dart';
@@ -9,8 +10,11 @@ import '../../settings/domain/app_settings.dart';
 import '../../tasks/domain/task.dart';
 
 /// Penanda file cadangan Catatin dan versi formatnya.
+///
+/// Versi file cadangan sama dengan versi skema data ([schemaVersion]):
+/// cadangan lama dimigrasikan dulu sebelum divalidasi.
 const backupFormat = 'catatin-backup';
-const backupVersion = 1;
+const backupVersion = schemaVersion;
 
 /// Koleksi LocalStore yang ikut dicadangkan.
 const backupCollections = ['tasks', 'courses', 'flashcards', 'notes', 'study_sessions'];
@@ -82,24 +86,27 @@ class BackupData {
       'notes': Note.fromJson,
       'study_sessions': StudySession.fromJson,
     };
-    final collections = <String, List<Map<String, dynamic>>>{};
+    final raw = <String, List<Map<String, dynamic>>>{};
     for (final name in backupCollections) {
-      final raw = data[name] ?? const [];
-      if (raw is! List) throw BackupException(BackupError.invalid, name);
+      final list = data[name] ?? const [];
+      if (list is! List) throw BackupException(BackupError.invalid, name);
+      raw[name] = [
+        for (final r in list)
+          if (r is Map) Map<String, dynamic>.from(r) else throw BackupException(BackupError.invalid, name),
+      ];
+    }
+    // Cadangan versi lama dibawa ke bentuk data saat ini sebelum divalidasi.
+    final collections = migrateCollections(raw, version);
+    for (final name in backupCollections) {
       final ids = <String>{};
-      final rows = <Map<String, dynamic>>[];
-      for (final r in raw) {
-        if (r is! Map) throw BackupException(BackupError.invalid, name);
-        final row = Map<String, dynamic>.from(r);
+      for (final row in collections[name]!) {
         try {
           parsers[name]!(row);
         } on Object {
           throw BackupException(BackupError.invalid, '$name row');
         }
         if (!ids.add(row['id'] as String)) throw BackupException(BackupError.invalid, '$name duplicate id');
-        rows.add(row);
       }
-      collections[name] = rows;
     }
 
     final profile = root['profile'];

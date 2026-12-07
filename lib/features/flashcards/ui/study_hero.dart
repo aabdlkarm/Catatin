@@ -4,6 +4,7 @@ import '../../../core/ui/theme/catatin_colors.dart';
 import '../../../core/l10n/strings.dart';
 
 /// Kartu hero `blueGradient` untuk membuka mode belajar (UI-FC-2).
+/// [count] = jumlah kartu yang jatuh tempo; 0 berarti semua sudah diulang.
 class StudyHero extends StatelessWidget {
   const StudyHero({super.key, required this.count, this.courseName, required this.onTap});
 
@@ -39,7 +40,10 @@ class StudyHero extends StatelessWidget {
                           style: text.labelSmall!.copyWith(color: cc.onPrimary.withValues(alpha: 0.8)),
                         ),
                         const SizedBox(height: 6),
-                        Text(s.studyCards(count), style: text.titleLarge!.copyWith(color: cc.onPrimary)),
+                        Text(
+                          count > 0 ? s.studyCards(count) : s.allCaughtUp,
+                          style: text.titleLarge!.copyWith(color: cc.onPrimary),
+                        ),
                         const SizedBox(height: 4),
                         Text(
                           s.tapToStart(courseName ?? s.allCourses),

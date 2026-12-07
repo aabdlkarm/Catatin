@@ -6,6 +6,7 @@ import 'package:catatin_app/app.dart';
 import 'package:catatin_app/core/l10n/strings.dart';
 import 'package:catatin_app/core/riverpod.dart';
 import 'package:catatin_app/core/storage/local_store.dart';
+import 'package:catatin_app/core/ui/theme/catatin_colors.dart';
 import 'package:catatin_app/features/auth/data/local_auth_repository.dart';
 import 'package:catatin_app/features/auth/domain/auth_repository.dart';
 import 'package:catatin_app/features/backup/data/backup_file_gateway.dart';
@@ -152,6 +153,31 @@ void main() {
     await start(t, dir);
     expect(find.text('Tasks'), findsOneWidget);
     expect(notif.last, isEmpty);
+  });
+
+  testWidgets('tampilan: mode gelap + aksen teal diterapkan dan disimpan', (t) async {
+    await start(t, dir);
+    await t.tap(find.text('Mulai'));
+    await settle(t);
+
+    await openProfileMenu(t, 'menu-appearance');
+    await t.tap(find.byKey(const ValueKey('theme-dark')));
+    await settle(t, step: 25);
+    await t.tap(find.byKey(const ValueKey('accent-teal')));
+    await settle(t, step: 25);
+
+    final ctx = t.element(find.byType(ProfileScreen));
+    expect(Theme.of(ctx).brightness, Brightness.dark);
+    expect(ctx.cc.isDark, isTrue);
+    final saved = jsonDecode(File('${dir.path}/settings.json').readAsStringSync());
+    expect(saved['theme_mode'], 'dark');
+    expect(saved['accent'], 'teal');
+
+    // Tetap setelah aplikasi dibuka ulang.
+    await t.pumpWidget(const SizedBox());
+    await start(t, dir);
+    final again = t.element(find.byType(Scaffold).first);
+    expect(Theme.of(again).brightness, Brightness.dark);
   });
 
   testWidgets('ekspor JSON lalu impor di perangkat lain', (t) async {

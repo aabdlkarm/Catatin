@@ -9,12 +9,15 @@ import '../../../core/l10n/strings.dart';
 
 /// Kartu tugas (UI-TASK-4): strip warna matkul, checkbox bulat, judul, meta.
 class TaskCard extends StatelessWidget {
-  const TaskCard({super.key, required this.task, required this.overdue, this.course, required this.onToggle});
+  const TaskCard({super.key, required this.task, required this.overdue, this.course, required this.onToggle, this.onTap});
 
   final Task task;
   final bool overdue;
   final Course? course;
   final VoidCallback onToggle;
+
+  /// Membuka form ubah tugas.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +27,7 @@ class TaskCard extends StatelessWidget {
     return Opacity(
       opacity: task.isDone ? 0.55 : 1,
       child: AppCard(
+        onTap: onTap,
         padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
         child: Row(
           children: [

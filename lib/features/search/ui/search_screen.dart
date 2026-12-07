@@ -71,7 +71,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   },
                   child: Text(s.study),
                 ),
-                TextButton(onPressed: () => Navigator.pop(ctx), child: Text(s.close)),
+                OutlinedButton(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    context.push('/flashcards/${f.id}');
+                  },
+                  child: Text(s.edit),
+                ),
+                                TextButton(onPressed: () => Navigator.pop(ctx), child: Text(s.close)),
               ],
             ),
           ),
@@ -176,6 +183,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                               task: h.task,
                               overdue: !h.task.isDone && h.task.dueAt != null && h.task.dueAt!.isBefore(now),
                               course: byId[h.task.courseId],
+                              onTap: () => context.push('/tasks/${h.task.id}'),
                               onToggle: () => ref.read(tasksControllerProvider.notifier).toggle(h.task),
                             ),
                         ]),

@@ -89,7 +89,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(
             routes: [
-              _tab('/tasks', const TasksScreen(), routes: [fullScreen('new', (_) => const TaskFormScreen())]),
+              _tab(
+                '/tasks',
+                const TasksScreen(),
+                routes: [
+                  fullScreen('new', (_) => const TaskFormScreen()),
+                  fullScreen(':id', (s) => TaskFormScreen(taskId: s.pathParameters['id'])),
+                ],
+              ),
             ],
           ),
           StatefulShellBranch(
@@ -118,6 +125,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   fullScreen('new', (_) => const FlashcardFormScreen()),
                   fullScreen('study', (s) => StudyScreen(courseId: s.uri.queryParameters['course'])),
+                  fullScreen(':id', (s) => FlashcardFormScreen(cardId: s.pathParameters['id'])),
                 ],
               ),
             ],

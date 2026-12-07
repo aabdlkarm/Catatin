@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/format.dart';
 import '../../../core/ui/app_fab.dart';
 import '../../../core/ui/confirm_dialog.dart';
 import '../../../core/ui/error_retry.dart';
@@ -51,6 +52,7 @@ class FlashcardsScreen extends ConsumerWidget {
     final byId = ref.watch(courseByIdProvider);
     final visible = (cards.value ?? const <Flashcard>[]).where((f) => filter == null || f.courseId == filter).toList();
     final visibleIds = visible.map((f) => f.id).toSet();
+    final now = ref.watch(clockProvider)();
 
     final selection = ref.watch(flashcardSelectionProvider);
     final selectedIds = selection.selectedIds.intersection(visibleIds);
@@ -171,11 +173,11 @@ class FlashcardsScreen extends ConsumerWidget {
               child: visible.isEmpty
                   ? EmptyState(icon: Icons.style_rounded, tileGradient: cc.blueGradient, message: s.noCards)
                   : ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, kNavClearance + 64),
+                      padding: EdgeInsets.fromLTRB(20, 8, 20, navBottomPadding(context)),
                       children: [
                         if (!isSelecting) ...[
                           StudyHero(
-                            count: visible.length,
+                            count: visible.where((f) => f.isDue(now)).length,
                             courseName: filter == null ? null : byId[filter]?.name,
                             onTap: study,
                           ),
@@ -217,7 +219,7 @@ class FlashcardsScreen extends ConsumerWidget {
                                   if (isSelecting) {
                                     ref.read(flashcardSelectionProvider.notifier).toggle(f.id);
                                   } else {
-                                    study();
+                                    context.push('/flashcards/${f.id}');
                                   }
                                 },
                                 onLongPress: () {

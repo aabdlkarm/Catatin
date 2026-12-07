@@ -1,6 +1,7 @@
 import '../../../core/storage/local_store.dart';
 import '../domain/flashcard.dart';
 import '../domain/flashcard_repository.dart';
+import '../domain/srs.dart';
 
 class LocalFlashcardRepository implements FlashcardRepository {
   LocalFlashcardRepository(this._store, {this.clock = DateTime.now});
@@ -20,7 +21,30 @@ class LocalFlashcardRepository implements FlashcardRepository {
     _name,
     (rows) => [
       ...rows,
-      {...d.toJson(), 'id': newId(), 'created_at': clock().toUtc().toIso8601String()},
+      {
+        ...d.toJson(),
+        ...const CardSchedule().toJson(),
+        'reviewed_at': null,
+        'id': newId(),
+        'created_at': clock().toUtc().toIso8601String(),
+      },
+    ],
+  );
+
+  @override
+  Future<void> update(String id, FlashcardDraft d) => _store.updateList(
+    _name,
+    (rows) => [
+      for (final r in rows) r['id'] == id ? {...r, ...d.toJson()} : r,
+    ],
+  );
+
+  @override
+  Future<void> saveReview(String id, CardSchedule s, DateTime reviewedAt) => _store.updateList(
+    _name,
+    (rows) => [
+      for (final r in rows)
+        r['id'] == id ? {...r, ...s.toJson(), 'reviewed_at': reviewedAt.toUtc().toIso8601String()} : r,
     ],
   );
 

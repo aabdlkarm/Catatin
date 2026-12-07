@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'catatin_colors.dart';
@@ -13,10 +14,15 @@ TextStyle _style(double size, double lineHeight, FontWeight weight, Color color,
   color: color,
 );
 
-ThemeData buildTheme() {
-  const c = CatatinColors.light;
+/// Gaya ikon status bar/navigasi sistem yang sesuai palet.
+SystemUiOverlayStyle overlayStyleFor(CatatinColors c) =>
+    (c.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+      statusBarColor: const Color(0x00000000),
+      systemNavigationBarColor: c.page,
+    );
 
-  final colorScheme = ColorScheme.fromSeed(seedColor: c.primary).copyWith(
+ThemeData buildTheme([CatatinColors c = CatatinColors.light]) {
+  final colorScheme = ColorScheme.fromSeed(seedColor: c.primary, brightness: c.brightness).copyWith(
     primary: c.primary,
     onPrimary: c.onPrimary,
     secondary: c.blue,
@@ -50,17 +56,22 @@ ThemeData buildTheme() {
 
   return ThemeData(
     useMaterial3: true,
+    brightness: c.brightness,
     colorScheme: colorScheme,
     scaffoldBackgroundColor: c.page,
     fontFamily: _fontFamily,
     textTheme: textTheme,
-    extensions: const [CatatinColors.light],
+    extensions: [c],
+    dividerColor: c.border,
+    dialogTheme: DialogThemeData(backgroundColor: c.card),
+    bottomSheetTheme: BottomSheetThemeData(backgroundColor: c.card),
     appBarTheme: AppBarTheme(
       backgroundColor: c.page,
       surfaceTintColor: Colors.transparent,
       foregroundColor: c.textPrimary,
       elevation: 0,
       scrolledUnderElevation: 0,
+      systemOverlayStyle: overlayStyleFor(c),
       titleTextStyle: textTheme.titleLarge,
     ),
     // CMP-5.
@@ -92,9 +103,10 @@ ThemeData buildTheme() {
     // CMP-12.
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
+      // Gelap: snackbar terang agar tetap menonjol dari latar.
       backgroundColor: c.textPrimary,
-      actionTextColor: c.primarySoft,
-      contentTextStyle: textTheme.bodyMedium!.copyWith(color: c.onPrimary),
+      actionTextColor: c.isDark ? c.primary : c.primarySoft,
+      contentTextStyle: textTheme.bodyMedium!.copyWith(color: c.isDark ? c.page : c.onPrimary),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
   );

@@ -26,6 +26,11 @@ class TasksController extends AsyncNotifier<List<Task>> {
     ref.invalidateSelf();
   }
 
+  Future<void> edit(String id, TaskDraft d) async {
+    await _repo.update(id, d);
+    ref.invalidateSelf();
+  }
+
   Future<void> toggle(Task t) async {
     await _repo.setDone(t.id, !t.isDone);
     _replaceLocal((l) => [for (final x in l) x.id == t.id ? x.copyWith(isDone: !t.isDone, completedAt: ref.read(clockProvider)()) : x]);

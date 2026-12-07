@@ -24,6 +24,10 @@ class SettingsController extends Notifier<AppSettings> {
 
   Future<void> setLanguage(AppLanguage l) => update((s) => s.copyWith(language: l));
 
+  Future<void> setThemeMode(AppThemeMode m) => update((s) => s.copyWith(themeMode: m));
+
+  Future<void> setAccent(AppAccent a) => update((s) => s.copyWith(accent: a));
+
   /// Dipakai impor cadangan: ganti seluruh pengaturan.
   Future<void> replace(AppSettings next) => update((_) => next);
 }

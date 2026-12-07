@@ -80,7 +80,7 @@ class NotesScreen extends ConsumerWidget {
                 child: visible.isEmpty
                     ? EmptyState(icon: Icons.sticky_note_2_rounded, tileColor: cc.pink, message: s.noNotesMatch)
                     : ListView(
-                        padding: const EdgeInsets.fromLTRB(20, 8, 20, kNavClearance + 64),
+                        padding: EdgeInsets.fromLTRB(20, 8, 20, navBottomPadding(context)),
                         children: [
                           for (final n in visible)
                             Padding(

@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'core/l10n/strings.dart';
 import 'core/router/app_router.dart';
 import 'core/ui/theme/app_theme.dart';
+import 'core/ui/theme/catatin_colors.dart';
+import 'features/settings/domain/app_settings.dart';
 import 'features/notifications/domain/notification_scheduler.dart';
 import 'features/notifications/domain/reminder_plan.dart';
 import 'features/notifications/ui/reminder_sync.dart';
@@ -35,10 +37,21 @@ class _CatatinAppState extends ConsumerState<CatatinApp> {
   @override
   Widget build(BuildContext context) {
     final language = ref.watch(settingsControllerProvider.select((s) => s.language));
+    final mode = ref.watch(settingsControllerProvider.select((s) => s.themeMode));
+    final seed = ref.watch(settingsControllerProvider.select((s) => s.accent.seed));
     return MaterialApp.router(
       title: 'Catatin',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
+      theme: buildTheme(CatatinColors.from(seed, Brightness.light)),
+      darkTheme: buildTheme(CatatinColors.from(seed, Brightness.dark)),
+      themeMode: switch (mode) {
+        AppThemeMode.system => ThemeMode.system,
+        AppThemeMode.light => ThemeMode.light,
+        AppThemeMode.dark => ThemeMode.dark,
+      },
+      // Ikon status bar ikut terang/gelap meski layar tidak memakai AppBar.
+      builder: (context, child) =>
+          AnnotatedRegion(value: overlayStyleFor(context.cc), child: child ?? const SizedBox.shrink()),
       locale: language.locale,
       supportedLocales: [for (final l in AppLanguage.values) l.locale],
       localizationsDelegates: const [SDelegate(), ...GlobalMaterialLocalizations.delegates],

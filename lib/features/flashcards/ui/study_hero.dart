@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/ui/theme/catatin_colors.dart';
 import '../../../core/l10n/strings.dart';
 
-/// Kartu hero `blueGradient` untuk membuka mode belajar (UI-FC-2).
+/// Kartu hero untuk membuka mode belajar (UI-FC-2). Warnanya mengikuti
+/// aksen tema (`primaryGradient`), sama seperti hero profil.
 /// [count] = jumlah kartu yang jatuh tempo; 0 berarti semua sudah diulang.
 class StudyHero extends StatelessWidget {
   const StudyHero({super.key, required this.count, this.courseName, required this.onTap});
@@ -21,7 +22,7 @@ class StudyHero extends StatelessWidget {
     return Tooltip(
       message: s.study,
       child: DecoratedBox(
-        decoration: BoxDecoration(gradient: cc.blueGradient, borderRadius: radius, boxShadow: [cc.cardShadow]),
+        decoration: BoxDecoration(gradient: cc.primaryGradient, borderRadius: radius, boxShadow: [cc.floatingShadow]),
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
@@ -59,7 +60,7 @@ class StudyHero extends StatelessWidget {
                     width: 52,
                     height: 52,
                     decoration: BoxDecoration(color: cc.card, shape: BoxShape.circle),
-                    child: Icon(Icons.play_arrow_rounded, size: 30, color: cc.blue),
+                    child: Icon(Icons.play_arrow_rounded, size: 30, color: cc.primary),
                   ),
                 ],
               ),

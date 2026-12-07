@@ -171,7 +171,7 @@ class FlashcardsScreen extends ConsumerWidget {
               ),
             Expanded(
               child: visible.isEmpty
-                  ? EmptyState(icon: Icons.style_rounded, tileGradient: cc.blueGradient, message: s.noCards)
+                  ? EmptyState(icon: Icons.style_rounded, tileGradient: cc.primaryGradient, message: s.noCards)
                   : ListView(
                       padding: EdgeInsets.fromLTRB(20, 8, 20, navBottomPadding(context)),
                       children: [

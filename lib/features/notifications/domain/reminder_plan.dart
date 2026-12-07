@@ -32,6 +32,21 @@ class Reminder {
 
   /// Berulang setiap minggu pada hari & jam yang sama.
   final bool weekly;
+
+  /// Kesamaan isi, agar rencana yang tidak berubah tidak dijadwalkan ulang.
+  @override
+  bool operator ==(Object other) =>
+      other is Reminder &&
+      other.id == id &&
+      other.kind == kind &&
+      other.at == at &&
+      other.title == title &&
+      other.body == body &&
+      other.route == route &&
+      other.weekly == weekly;
+
+  @override
+  int get hashCode => Object.hash(id, kind, at, title, body, route, weekly);
 }
 
 /// Android membatasi jumlah alarm per aplikasi; ambil tugas terdekat saja.

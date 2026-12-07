@@ -85,10 +85,20 @@ class CatatinColors extends ThemeExtension<CatatinColors> {
 
   bool get isDark => brightness == Brightness.dark;
 
+  static final _cache = <(int, Brightness), CatatinColors>{};
+
   /// Palet dari warna aksen [seed] (ARGB) dan mode terang/gelap.
   /// Aksen ungu bawaan + terang = persis [light] (token Figma).
+  ///
+  /// Hasilnya di-cache: perhitungan kontras WCAG di [_compute] berulang-ulang
+  /// dan palet dipanggil di build (akar aplikasi, pratinjau aksen).
+  /// Kombinasinya terbatas (aksen × 2 mode), jadi cache tidak membengkak.
   factory CatatinColors.from(int seed, Brightness brightness) {
     if (brightness == Brightness.light && seed == light.primary.toARGB32()) return light;
+    return _cache.putIfAbsent((seed, brightness), () => _compute(seed, brightness));
+  }
+
+  static CatatinColors _compute(int seed, Brightness brightness) {
     final base = HSLColor.fromColor(Color(seed));
     final h = base.hue;
     Color hsl(double s, double l, [double hue = -1]) =>
@@ -258,6 +268,24 @@ class CatatinColors extends ThemeExtension<CatatinColors> {
       pillOverlay: c(pillOverlay, other.pillOverlay),
     );
   }
+}
+
+/// Rasio kontras WCAG antara dua warna.
+double contrastRatio(Color a, Color b) {
+  final la = a.computeLuminance(), lb = b.computeLuminance();
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
+
+/// Warna latar untuk ikon putih: [color] digelapkan seperlunya sampai ikon
+/// putih mencapai kontras [minContrast] (WCAG untuk ikon/grafik = 3:1).
+/// Warna yang sudah cukup gelap dikembalikan apa adanya.
+Color backgroundForWhite(Color color, {double minContrast = 3}) {
+  const white = Color(0xFFFFFFFF);
+  var c = HSLColor.fromColor(color);
+  while (contrastRatio(c.toColor(), white) < minContrast && c.lightness > 0.02) {
+    c = c.withLightness((c.lightness - 0.01).clamp(0.0, 1.0));
+  }
+  return c.toColor().withValues(alpha: color.a);
 }
 
 extension CatatinContext on BuildContext {

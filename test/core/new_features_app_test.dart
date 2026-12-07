@@ -161,6 +161,7 @@ void main() {
     await settle(t);
 
     await openProfileMenu(t, 'menu-appearance');
+    final scheduled = notif.plans.length;
     await t.tap(find.byKey(const ValueKey('theme-dark')));
     await settle(t, step: 25);
     await t.tap(find.byKey(const ValueKey('accent-teal')));
@@ -172,6 +173,8 @@ void main() {
     final saved = jsonDecode(File('${dir.path}/settings.json').readAsStringSync());
     expect(saved['theme_mode'], 'dark');
     expect(saved['accent'], 'teal');
+    // Ganti tampilan tidak menjadwalkan ulang notifikasi.
+    expect(notif.plans.length, scheduled);
 
     // Tetap setelah aplikasi dibuka ulang.
     await t.pumpWidget(const SizedBox());

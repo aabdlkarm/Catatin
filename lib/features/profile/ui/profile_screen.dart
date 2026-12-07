@@ -467,7 +467,9 @@ class _MenuItem extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
         child: Row(
           children: [
-            IconTile(icon: icon, color: color, size: 40),
+            // Ikon menu selalu putih; latarnya digelapkan bila perlu agar
+            // tetap terbaca di semua aksen & mode (mis. merah di mode gelap).
+            IconTile(icon: icon, color: backgroundForWhite(color), iconColor: cc.onPrimary, size: 40),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

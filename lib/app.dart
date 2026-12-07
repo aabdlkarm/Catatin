@@ -5,6 +5,7 @@ import 'core/l10n/strings.dart';
 import 'core/router/app_router.dart';
 import 'core/ui/theme/app_theme.dart';
 import 'core/ui/theme/catatin_colors.dart';
+import 'core/ui/theme/theme_fade.dart';
 import 'features/settings/domain/app_settings.dart';
 import 'features/notifications/domain/notification_scheduler.dart';
 import 'features/notifications/domain/reminder_plan.dart';
@@ -25,8 +26,9 @@ class _CatatinAppState extends ConsumerState<CatatinApp> {
     // Jadwalkan ulang pengingat setiap kali data/pengaturan berubah.
     ref.listenManual<List<Reminder>?>(
       reminderPlanProvider,
-      (_, plan) => syncReminders(
+      (previous, plan) => syncReminders(
         ref.read(notificationSchedulerProvider),
+        previous,
         plan,
         S.of(ref.read(settingsControllerProvider).language),
       ),
@@ -42,16 +44,21 @@ class _CatatinAppState extends ConsumerState<CatatinApp> {
     return MaterialApp.router(
       title: 'Catatin',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(CatatinColors.from(seed, Brightness.light)),
-      darkTheme: buildTheme(CatatinColors.from(seed, Brightness.dark)),
+      theme: themeFor(seed, Brightness.light),
+      darkTheme: themeFor(seed, Brightness.dark),
+      // Interpolasi tema bawaan membangun ulang seluruh aplikasi di setiap
+      // frame; transisinya diganti pudar ringan oleh [ThemeFade].
+      themeAnimationDuration: Duration.zero,
       themeMode: switch (mode) {
         AppThemeMode.system => ThemeMode.system,
         AppThemeMode.light => ThemeMode.light,
         AppThemeMode.dark => ThemeMode.dark,
       },
       // Ikon status bar ikut terang/gelap meski layar tidak memakai AppBar.
-      builder: (context, child) =>
-          AnnotatedRegion(value: overlayStyleFor(context.cc), child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => AnnotatedRegion(
+        value: overlayStyleFor(context.cc),
+        child: ThemeFade(child: child ?? const SizedBox.shrink()),
+      ),
       locale: language.locale,
       supportedLocales: [for (final l in AppLanguage.values) l.locale],
       localizationsDelegates: const [SDelegate(), ...GlobalMaterialLocalizations.delegates],

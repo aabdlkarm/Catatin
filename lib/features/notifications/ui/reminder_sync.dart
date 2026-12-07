@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/format.dart';
@@ -14,7 +15,22 @@ import '../domain/reminder_plan.dart';
 /// Rencana pengingat saat ini; null selama data belum termuat.
 final reminderPlanProvider = Provider<List<Reminder>?>((ref) {
   if (ref.watch(currentUserIdProvider) == null) return const [];
-  final settings = ref.watch(settingsControllerProvider);
+  // Hanya bagian pengaturan yang memengaruhi pengingat. Mengganti tema atau
+  // aksen tidak boleh menghitung ulang rencana dan menjadwalkan ulang semua
+  // notifikasi (panggilan platform yang berat, tepat saat tema sedang berganti).
+  ref.watch(
+    settingsControllerProvider.select(
+      (s) => (
+        s.language,
+        s.notificationsEnabled,
+        s.taskRemindersEnabled,
+        s.taskLeadMinutes,
+        s.classRemindersEnabled,
+        s.classLeadMinutes,
+      ),
+    ),
+  );
+  final settings = ref.read(settingsControllerProvider);
   final tasks = ref.watch(tasksControllerProvider).value;
   final courses = ref.watch(coursesControllerProvider).value;
   if (tasks == null || courses == null) return null;
@@ -29,7 +45,12 @@ final reminderPlanProvider = Provider<List<Reminder>?>((ref) {
 
 /// Ganti jadwal di perangkat setiap kali rencana berubah (tugas, matkul,
 /// bahasa, atau pengaturan notifikasi). Dipasang sekali di akar aplikasi.
-void syncReminders(NotificationScheduler scheduler, List<Reminder>? plan, S strings) {
+///
+/// Rencana dihitung ulang setiap tugas/matkul berubah, termasuk perubahan yang
+/// tidak menyentuh pengingat (mis. tugas tanpa deadline dicentang, absensi
+/// matkul ditambah). Bila isinya sama dengan [previous], jangan sentuh perangkat.
+void syncReminders(NotificationScheduler scheduler, List<Reminder>? previous, List<Reminder>? plan, S strings) {
   if (plan == null) return;
+  if (previous != null && listEquals(previous, plan)) return;
   unawaited(scheduler.replaceAll(plan, strings).catchError((Object _) {}));
 }

@@ -21,6 +21,17 @@ SystemUiOverlayStyle overlayStyleFor(CatatinColors c) =>
       systemNavigationBarColor: c.page,
     );
 
+final _themeCache = <(int, Brightness), ThemeData>{};
+
+/// Tema untuk aksen [seed] dan mode [brightness], dibuat sekali lalu dipakai ulang.
+///
+/// [buildTheme] mahal (`ColorScheme.fromSeed` + puluhan sub-tema). Akar aplikasi
+/// dibangun ulang setiap pengaturan berubah, jadi jangan membangun tema dari nol
+/// di setiap build. Instance yang sama juga membuat `MaterialApp` tidak
+/// menganggap tema berubah bila hanya bahasa yang diganti.
+ThemeData themeFor(int seed, Brightness brightness) =>
+    _themeCache.putIfAbsent((seed, brightness), () => buildTheme(CatatinColors.from(seed, brightness)));
+
 ThemeData buildTheme([CatatinColors c = CatatinColors.light]) {
   final colorScheme = ColorScheme.fromSeed(seedColor: c.primary, brightness: c.brightness).copyWith(
     primary: c.primary,
@@ -54,8 +65,20 @@ ThemeData buildTheme([CatatinColors c = CatatinColors.light]) {
     borderSide: BorderSide(color: color, width: width),
   );
 
+  // Setiap tombol Material membungkus dirinya dengan `AnimatedTheme` yang
+  // durasinya `animationDuration`. Setelah tema berganti, tiap tombol yang
+  // tampil menjalankan `ThemeData.lerp` di setiap frame selama 200 ms.
+  // Transisi tema sudah ditangani [ThemeFade], dan tombol di aplikasi ini
+  // tidak memakai animasi elevasi, jadi matikan.
+  const instantButton = ButtonStyle(animationDuration: Duration.zero);
+
   return ThemeData(
     useMaterial3: true,
+    textButtonTheme: const TextButtonThemeData(style: instantButton),
+    filledButtonTheme: const FilledButtonThemeData(style: instantButton),
+    outlinedButtonTheme: const OutlinedButtonThemeData(style: instantButton),
+    elevatedButtonTheme: const ElevatedButtonThemeData(style: instantButton),
+    iconButtonTheme: const IconButtonThemeData(style: instantButton),
     brightness: c.brightness,
     colorScheme: colorScheme,
     scaffoldBackgroundColor: c.page,

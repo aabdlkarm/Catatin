@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/strings.dart';
 import '../../../core/ui/theme/catatin_colors.dart';
+import '../../../core/ui/theme/theme_fade.dart';
 import '../domain/app_settings.dart';
 import 'settings_controller.dart';
 
@@ -22,9 +23,10 @@ class AppearanceSheet extends ConsumerWidget {
 
   final VoidCallback onSaveFailed;
 
-  Future<void> _run(Future<void> Function() action) async {
+  /// Ganti tema dengan transisi pudar ringan ([ThemeFade]).
+  Future<void> _run(BuildContext context, Future<void> Function() action) async {
     try {
-      await action();
+      await ThemeFade.run(context, action);
     } catch (_) {
       onSaveFailed();
     }
@@ -35,7 +37,8 @@ class AppearanceSheet extends ConsumerWidget {
     final s = context.s;
     final cc = context.cc;
     final text = Theme.of(context).textTheme;
-    final settings = ref.watch(settingsControllerProvider);
+    final themeMode = ref.watch(settingsControllerProvider.select((s) => s.themeMode));
+    final accent = ref.watch(settingsControllerProvider.select((s) => s.accent));
     final notifier = ref.read(settingsControllerProvider.notifier);
     final modes = [
       (AppThemeMode.system, s.themeSystem, Icons.brightness_auto_rounded),
@@ -65,8 +68,8 @@ class AppearanceSheet extends ConsumerWidget {
                         key: ValueKey('theme-${mode.name}'),
                         label: label,
                         icon: icon,
-                        selected: settings.themeMode == mode,
-                        onTap: () => _run(() => notifier.setThemeMode(mode)),
+                        selected: themeMode == mode,
+                        onTap: themeMode == mode ? () {} : () => _run(context, () => notifier.setThemeMode(mode)),
                       ),
                     ),
                 ],
@@ -85,8 +88,8 @@ class AppearanceSheet extends ConsumerWidget {
                     // Pratinjau sesuai mode yang sedang tampil.
                     colors: CatatinColors.from(a.seed, cc.brightness),
                     label: s.accentName(a.name),
-                    selected: settings.accent == a,
-                    onTap: () => _run(() => notifier.setAccent(a)),
+                    selected: accent == a,
+                    onTap: accent == a ? () {} : () => _run(context, () => notifier.setAccent(a)),
                   ),
               ],
             ),

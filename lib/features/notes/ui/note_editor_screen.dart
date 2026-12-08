@@ -35,6 +35,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
   final _content = TextEditingController();
   String? _courseId;
   String _savedTitle = '';
+  bool _pinned = false;
   bool _loaded = false;
   bool _busy = false;
 
@@ -64,6 +65,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     _savedTitle = n.title;
     _content.text = n.content;
     _courseId = n.courseId;
+    _pinned = n.pinned;
     _attachments = [...n.attachments];
   }
 
@@ -77,6 +79,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
       content: _content.text,
       courseId: sanitizeCourseId(ref.read(coursesControllerProvider), _courseId),
       attachments: List.of(_attachments),
+      pinned: _pinned,
     );
     try {
       final ctrl = ref.read(notesControllerProvider.notifier);
@@ -150,8 +153,6 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
 
   void _removeAttachment(NoteAttachment a) {
     setState(() => _attachments.remove(a));
-    // Lampiran yang baru ditambahkan dan langsung dibuang: hapus berkasnya sekarang.
-    // Lampiran lama baru dihapus saat catatan disimpan.
     if (_fresh.remove(a)) unawaited(_attachmentStore?.delete(a));
   }
 
@@ -181,7 +182,6 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     final cc = context.cc;
     final text = Theme.of(context).textTheme;
     final s = context.s;
-    // Field tanpa kotak: timpa border tema, pesan error tetap tampil.
     InputDecoration bare(String hint) => InputDecoration(
       hintText: hint,
       filled: false,
@@ -197,6 +197,12 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
       appBar: AppTopBar.back(
         _isEdit ? s.note : s.newNote,
         actions: [
+          TopBarAction(
+            icon: _pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+            tooltip: _pinned ? s.unpinNote : s.pinNote,
+            color: _pinned ? cc.primary : cc.textSecondary,
+            onPressed: () => setState(() => _pinned = !_pinned),
+          ),
           if (_isEdit)
             TopBarAction(icon: Icons.delete_outline_rounded, tooltip: s.delete, color: cc.red, onPressed: _delete),
           TopBarAction(icon: Icons.check_rounded, tooltip: s.save, color: cc.primary, onPressed: _save),

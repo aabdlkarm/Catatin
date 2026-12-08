@@ -12,6 +12,7 @@ import '../../../core/ui/theme/catatin_colors.dart';
 import '../../../core/ui/top_bar.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../courses/ui/courses_controller.dart';
+import '../domain/note.dart';
 import 'note_card.dart';
 import 'notes_controller.dart';
 
@@ -30,6 +31,25 @@ final noteCourseFilterProvider = NotifierProvider<NoteCourseFilter, String?>(Not
 
 class NotesScreen extends ConsumerWidget {
   const NotesScreen({super.key});
+
+  Future<void> _togglePin(BuildContext context, WidgetRef ref, Note n) async {
+    try {
+      await ref.read(notesControllerProvider.notifier).edit(
+        n.id,
+        NoteDraft(
+          title: n.title,
+          content: n.content,
+          courseId: n.courseId,
+          attachments: n.attachments,
+          pinned: !n.pinned,
+        ),
+      );
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.s.saveFailed)));
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -60,7 +80,11 @@ class NotesScreen extends ConsumerWidget {
           if (list.isEmpty) {
             return EmptyState(icon: Icons.sticky_note_2_rounded, tileColor: cc.pink, message: s.noNotes);
           }
-          final visible = filter == null ? list : list.where((n) => n.courseId == filter).toList();
+          final visible = (filter == null ? [...list] : list.where((n) => n.courseId == filter).toList())
+            ..sort((a, b) {
+              if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
+              return 0;
+            });
           return Column(
             children: [
               if (courses.isNotEmpty)
@@ -90,6 +114,7 @@ class NotesScreen extends ConsumerWidget {
                                 course: n.courseId == null ? null : byId[n.courseId],
                                 now: now,
                                 onTap: () => context.push('/notes/${n.id}'),
+                                onTogglePin: () => _togglePin(context, ref, n),
                               ),
                             ),
                         ],

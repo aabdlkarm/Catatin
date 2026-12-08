@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format.dart';
 import '../../../core/l10n/strings.dart';
+import '../../../core/ui/app_card.dart';
 import '../../../core/ui/confirm_dialog.dart';
 import '../../../core/ui/course_dropdown.dart';
 import '../../../core/ui/error_retry.dart';
@@ -30,8 +31,11 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _title = TextEditingController();
   final _desc = TextEditingController();
+  final _subtaskCtrl = TextEditingController();
   DateTime? _due;
   String? _courseId;
+  bool _isExam = false;
+  List<Subtask> _subtasks = [];
   Task? _original;
   bool _saving = false;
 
@@ -41,6 +45,7 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
   void dispose() {
     _title.dispose();
     _desc.dispose();
+    _subtaskCtrl.dispose();
     super.dispose();
   }
 
@@ -52,6 +57,17 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
     _desc.text = t.description ?? '';
     _due = t.dueAt;
     _courseId = t.courseId;
+    _isExam = t.isExam;
+    _subtasks = [...t.subtasks];
+  }
+
+  void _addSubtask() {
+    final text = _subtaskCtrl.text.trim();
+    if (text.isEmpty) return;
+    setState(() {
+      _subtasks.add(Subtask(title: text));
+      _subtaskCtrl.clear();
+    });
   }
 
   Future<void> _pickDue() async {
@@ -70,12 +86,19 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate() || _saving) return;
+    final pendingSubtask = _subtaskCtrl.text.trim();
+    final finalSubtasks = [
+      ..._subtasks,
+      if (pendingSubtask.isNotEmpty) Subtask(title: pendingSubtask),
+    ];
     setState(() => _saving = true);
     final draft = TaskDraft(
       title: _title.text.trim(),
       description: nullIfBlank(_desc.text),
       dueAt: _due,
       courseId: sanitizeCourseId(ref.read(coursesControllerProvider), _courseId),
+      isExam: _isExam,
+      subtasks: finalSubtasks,
     );
     try {
       final ctrl = ref.read(tasksControllerProvider.notifier);
@@ -116,6 +139,8 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
+    final cc = context.cc;
+    final text = Theme.of(context).textTheme;
     if (_isEdit && _original == null) {
       final tasks = ref.watch(tasksControllerProvider);
       final found = tasks.value?.where((t) => t.id == widget.taskId).firstOrNull;
@@ -140,7 +165,7 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
       saving: _saving,
       actions: [
         if (_isEdit)
-          TopBarAction(icon: Icons.delete_outline_rounded, tooltip: s.delete, color: context.cc.red, onPressed: _delete),
+          TopBarAction(icon: Icons.delete_outline_rounded, tooltip: s.delete, color: cc.red, onPressed: _delete),
       ],
       body: Form(
         key: _formKey,
@@ -176,6 +201,93 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
               ),
             const SizedBox(height: 18),
             CourseDropdown(value: _courseId, onChanged: (v) => setState(() => _courseId = v)),
+            const SizedBox(height: 18),
+            AppCard(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              child: SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                secondary: Icon(Icons.quiz_rounded, color: _isExam ? cc.yellow : cc.textSecondary),
+                title: Text(s.examTag, style: text.labelLarge),
+                subtitle: Text(s.examTagHint, style: text.bodySmall),
+                value: _isExam,
+                activeTrackColor: cc.primary,
+                onChanged: (v) => setState(() => _isExam = v),
+              ),
+            ),
+            const SizedBox(height: 18),
+            AppCard(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.checklist_rounded, size: 18, color: cc.primaryStrong),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(s.subtasks, style: text.labelLarge)),
+                      if (_subtasks.isNotEmpty)
+                        Text(
+                          s.subtaskProgress(_subtasks.where((e) => e.isDone).length, _subtasks.length),
+                          style: text.bodySmall,
+                        ),
+                    ],
+                  ),
+                  if (_subtasks.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    for (var i = 0; i < _subtasks.length; i++)
+                      Row(
+                        children: [
+                          Checkbox(
+                            value: _subtasks[i].isDone,
+                            activeColor: cc.primary,
+                            visualDensity: VisualDensity.compact,
+                            onChanged: (v) => setState(() {
+                              _subtasks[i] = _subtasks[i].copyWith(isDone: v ?? false);
+                            }),
+                          ),
+                          Expanded(
+                            child: Text(
+                              _subtasks[i].title,
+                              style: text.bodyMedium!.copyWith(
+                                decoration: _subtasks[i].isDone ? TextDecoration.lineThrough : null,
+                                color: _subtasks[i].isDone ? cc.textSecondary : cc.textPrimary,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            tooltip: s.delete,
+                            icon: Icon(Icons.close_rounded, size: 18, color: cc.textSecondary),
+                            onPressed: () => setState(() => _subtasks.removeAt(i)),
+                          ),
+                        ],
+                      ),
+                  ],
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: _subtaskCtrl,
+                          textInputAction: TextInputAction.done,
+                          onFieldSubmitted: (_) => _addSubtask(),
+                          decoration: InputDecoration(
+                            hintText: s.addSubtaskHint,
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton.filledTonal(
+                        tooltip: s.addSubtask,
+                        onPressed: _addSubtask,
+                        icon: const Icon(Icons.add_rounded),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),

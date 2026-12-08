@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +13,8 @@ import '../../../core/ui/top_bar.dart';
 import '../../courses/domain/course.dart';
 import '../../courses/ui/courses_controller.dart';
 import '../../progress/ui/study_sessions_controller.dart';
+import '../../tasks/domain/task.dart';
+import '../../tasks/ui/tasks_controller.dart';
 import '../domain/flashcard.dart';
 import '../domain/srs.dart';
 import 'flashcards_controller.dart';
@@ -23,7 +27,7 @@ import 'flashcards_controller.dart';
 /// Lupa diulang lagi di akhir sesi.
 ///
 /// Mode Review H-1 ([examEve]): kartu lemah (Lupa/Ragu) dan jatuh tempo
-/// khusus mata kuliah yang jadwalnya jatuh besok.
+/// khusus mata kuliah yang jadwalnya jatuh besok atau memiliki Ujian/Kuis aktif.
 ///
 /// Mode latihan: semua kartu, tanpa penilaian; jadwal tidak berubah.
 class StudyScreen extends ConsumerStatefulWidget {
@@ -49,6 +53,15 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
   bool _grading = false;
   bool _finished = false;
 
+  // Timer Fokus / Pomodoro (bisa di-custom).
+  bool _timerVisible = false;
+  bool _timerRunning = false;
+  bool _isBreakPhase = false;
+  int _focusMinutes = 25;
+  int _breakMinutes = 5;
+  late int _remainingSeconds = _focusMinutes * 60;
+  Timer? _ticker;
+
   // Pencatatan sesi untuk ringkasan belajar.
   late final DateTime Function() _clock = ref.read(clockProvider);
   late final StudySessionsController _sessions = ref.read(studySessionsControllerProvider.notifier);
@@ -69,6 +82,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
 
   @override
   void dispose() {
+    _ticker?.cancel();
     _pages.dispose();
     // Simpan sesi tanpa menunggu; kegagalan menyimpan statistik tidak boleh
     // mengganggu pengguna.
@@ -82,6 +96,83 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
         )
         .catchError((Object _) {});
     super.dispose();
+  }
+
+  void _toggleTimerPanel() => setState(() => _timerVisible = !_timerVisible);
+
+  void _startOrPauseTimer() {
+    if (_timerRunning) {
+      _ticker?.cancel();
+      setState(() => _timerRunning = false);
+      return;
+    }
+    setState(() => _timerRunning = true);
+    _ticker?.cancel();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      if (_remainingSeconds > 1) {
+        setState(() => _remainingSeconds--);
+      } else {
+        _onTimerCompleted();
+      }
+    });
+  }
+
+  void _onTimerCompleted() {
+    _ticker?.cancel();
+    HapticFeedback.mediumImpact();
+    final finishedBreak = _isBreakPhase;
+    setState(() {
+      _timerRunning = false;
+      _isBreakPhase = !finishedBreak;
+      _remainingSeconds = (_isBreakPhase ? _breakMinutes : _focusMinutes) * 60;
+    });
+    if (!mounted) return;
+    final s = context.s;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(finishedBreak ? s.breakDoneMsg : s.focusDoneMsg),
+          duration: const Duration(seconds: 4),
+        ),
+      );
+  }
+
+  void _resetTimer() {
+    _ticker?.cancel();
+    setState(() {
+      _timerRunning = false;
+      _remainingSeconds = (_isBreakPhase ? _breakMinutes : _focusMinutes) * 60;
+    });
+  }
+
+  void _skipTimerPhase() {
+    _ticker?.cancel();
+    setState(() {
+      _timerRunning = false;
+      _isBreakPhase = !_isBreakPhase;
+      _remainingSeconds = (_isBreakPhase ? _breakMinutes : _focusMinutes) * 60;
+    });
+  }
+
+  Future<void> _openTimerSettings() async {
+    final result = await showModalBottomSheet<(int, int)>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => _PomodoroSettingsSheet(
+        initialFocus: _focusMinutes,
+        initialBreak: _breakMinutes,
+      ),
+    );
+    if (result == null || !mounted) return;
+    _ticker?.cancel();
+    setState(() {
+      _focusMinutes = result.$1;
+      _breakMinutes = result.$2;
+      _timerRunning = false;
+      _remainingSeconds = (_isBreakPhase ? _breakMinutes : _focusMinutes) * 60;
+    });
   }
 
   void _flip() => setState(() {
@@ -159,6 +250,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
     final text = Theme.of(context).textTheme;
     final cards = ref.watch(flashcardsControllerProvider);
     final byId = ref.watch(courseByIdProvider);
+    final tasks = ref.watch(tasksControllerProvider).value ?? const [];
     final course = widget.courseId == null ? null : byId[widget.courseId];
     final s = context.s;
     final title = widget.examEve
@@ -167,19 +259,30 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
         ? s.study
         : s.studyCourse(course.name);
     return Scaffold(
-      appBar: AppTopBar.back(title),
+      appBar: AppTopBar.back(
+        title,
+        actions: [
+          TopBarAction(
+            icon: _timerVisible || _timerRunning ? Icons.timer_rounded : Icons.timer_outlined,
+            tooltip: s.focusTimer,
+            color: _timerVisible || _timerRunning ? cc.primary : null,
+            onPressed: _toggleTimerPanel,
+          ),
+        ],
+      ),
       body: cards.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => ErrorRetry(onRetry: () => ref.invalidate(flashcardsControllerProvider)),
         data: (all) {
           final now = _clock();
           final tomorrowDay = (now.weekday % 7) + 1;
-          final tomorrowCourseIds = {
+          final targetCourseIds = {
             for (final c in byId.values)
               if (c.dayOfWeek == tomorrowDay) c.id,
+            ...examEveCourseIdsFromTasks(tasks, now),
           };
           final list = widget.examEve
-              ? all.where((f) => isExamEveCard(f, tomorrowCourseIds, now)).toList()
+              ? all.where((f) => isExamEveCard(f, targetCourseIds, now)).toList()
               : all.where((f) => widget.courseId == null || f.courseId == widget.courseId).toList();
           if (list.isEmpty) return Center(child: Text(s.noCards));
           _queue ??= _buildQueue(list, now);
@@ -213,6 +316,19 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
             top: false,
             child: Column(
               children: [
+                if (_timerVisible)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                    child: _PomodoroBar(
+                      isBreak: _isBreakPhase,
+                      running: _timerRunning,
+                      remainingSeconds: _remainingSeconds,
+                      onToggleRun: _startOrPauseTimer,
+                      onReset: _resetTimer,
+                      onSkip: _skipTimerPhase,
+                      onCustomize: _openTimerSettings,
+                    ),
+                  ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                   child: Row(
@@ -290,6 +406,200 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Bilah ringkas Timer Fokus / Pomodoro dengan opsi kustomisasi durasi.
+class _PomodoroBar extends StatelessWidget {
+  const _PomodoroBar({
+    required this.isBreak,
+    required this.running,
+    required this.remainingSeconds,
+    required this.onToggleRun,
+    required this.onReset,
+    required this.onSkip,
+    required this.onCustomize,
+  });
+
+  final bool isBreak;
+  final bool running;
+  final int remainingSeconds;
+  final VoidCallback onToggleRun;
+  final VoidCallback onReset;
+  final VoidCallback onSkip;
+  final VoidCallback onCustomize;
+
+  String _formatClock(int totalSec) {
+    final m = (totalSec ~/ 60).toString().padLeft(2, '0');
+    final s = (totalSec % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cc = context.cc;
+    final text = Theme.of(context).textTheme;
+    final s = context.s;
+    final badgeBg = isBreak ? cc.yellow.withValues(alpha: 0.18) : cc.primarySoft;
+    final badgeFg = isBreak ? cc.textPrimary : cc.primaryStrong;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: cc.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: cc.border),
+        boxShadow: [cc.cardShadow],
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: ShapeDecoration(color: badgeBg, shape: const StadiumBorder()),
+            child: Text(
+              isBreak ? s.breakPhase : s.focusPhase,
+              style: text.labelSmall!.copyWith(color: badgeFg, fontWeight: FontWeight.w700),
+            ),
+          ),
+          const SizedBox(width: 10),
+          InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: onCustomize,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              child: Text(
+                _formatClock(remainingSeconds),
+                style: text.titleMedium!.copyWith(
+                  color: cc.textPrimary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ),
+          const Spacer(),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: running ? s.cancel : s.start,
+            onPressed: onToggleRun,
+            icon: Icon(
+              running ? Icons.pause_rounded : Icons.play_arrow_rounded,
+              color: cc.primary,
+            ),
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: s.resetTimer,
+            onPressed: onReset,
+            icon: Icon(Icons.refresh_rounded, size: 20, color: cc.textSecondary),
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: s.skipPhase,
+            onPressed: onSkip,
+            icon: Icon(Icons.skip_next_rounded, size: 20, color: cc.textSecondary),
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: s.customTimerTitle,
+            onPressed: onCustomize,
+            icon: Icon(Icons.tune_rounded, size: 20, color: cc.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PomodoroSettingsSheet extends StatefulWidget {
+  const _PomodoroSettingsSheet({
+    required this.initialFocus,
+    required this.initialBreak,
+  });
+
+  final int initialFocus;
+  final int initialBreak;
+
+  @override
+  State<_PomodoroSettingsSheet> createState() => _PomodoroSettingsSheetState();
+}
+
+class _PomodoroSettingsSheetState extends State<_PomodoroSettingsSheet> {
+  late int _focus = widget.initialFocus;
+  late int _rest = widget.initialBreak;
+
+  @override
+  Widget build(BuildContext context) {
+    final cc = context.cc;
+    final text = Theme.of(context).textTheme;
+    final s = context.s;
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(s.customTimerTitle, style: text.titleLarge),
+            const SizedBox(height: 16),
+            Text(s.focusMinutesLabel(_focus), style: text.labelLarge),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final preset in const [15, 25, 45, 60])
+                  ChoiceChip(
+                    label: Text('$preset m'),
+                    selected: _focus == preset,
+                    onSelected: (_) => setState(() => _focus = preset),
+                    labelStyle: text.labelMedium!.copyWith(
+                      color: _focus == preset ? cc.onPrimary : cc.primaryStrong,
+                    ),
+                  ),
+              ],
+            ),
+            Slider(
+              value: _focus.toDouble(),
+              min: 5,
+              max: 120,
+              divisions: 23,
+              activeColor: cc.primary,
+              onChanged: (v) => setState(() => _focus = v.round()),
+            ),
+            const SizedBox(height: 8),
+            Text(s.breakMinutesLabel(_rest), style: text.labelLarge),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final preset in const [5, 10, 15, 20])
+                  ChoiceChip(
+                    label: Text('$preset m'),
+                    selected: _rest == preset,
+                    onSelected: (_) => setState(() => _rest = preset),
+                    labelStyle: text.labelMedium!.copyWith(
+                      color: _rest == preset ? cc.onPrimary : cc.primaryStrong,
+                    ),
+                  ),
+              ],
+            ),
+            Slider(
+              value: _rest.toDouble(),
+              min: 1,
+              max: 60,
+              divisions: 59,
+              activeColor: cc.primary,
+              onChanged: (v) => setState(() => _rest = v.round()),
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop((_focus, _rest)),
+              child: Text(s.save),
+            ),
+          ],
+        ),
       ),
     );
   }

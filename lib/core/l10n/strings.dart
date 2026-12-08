@@ -123,7 +123,7 @@ class S {
   String get hello => _t('Halo,', 'Hello,', '你好呀，');
   String get helloAlone => _t('Halo 👋', 'Hello 👋', '你好呀 👋');
 
-  // ---------- Tugas ----------
+  // ---------- Tugas, Ujian/Kuis & Sub-tugas ----------
   String get addTask => _t('Tambah tugas', 'Add task', '添加任务');
   String get noTasks => _t('Belum ada tugas. Tekan + untuk menambah.', 'No tasks yet. Tap + to add one.', '暂无任务，点击 + 添加。');
   String get noTasksMatch => _t('Tidak ada tugas yang cocok dengan filter.', 'No tasks match this filter.', '没有符合筛选条件的任务。');
@@ -144,6 +144,28 @@ class S {
   String overdueCount(int n) => _t('$n terlambat', '$n overdue', '$n 项已逾期');
   String upcomingCount(int n) => _t('$n akan datang', '$n upcoming', '$n 项即将到期');
   String get todayUpper => _t('HARI INI', 'TODAY', '今天');
+  String get todayOverview => _t('Ringkasan Hari Ini', 'Today Overview', '今日概览');
+  String get noClassesToday => _t('Tidak ada jadwal kuliah hari ini', 'No classes scheduled today', '今天没有课程安排');
+  String get classOngoing => _t('Berlangsung', 'Ongoing', '进行中');
+  String get nextClassLabel => _t('Berikutnya', 'Next', '下一节');
+  String urgentTasksPill(int n) => _t('$n tugas aktif', n == 1 ? '1 due task' : '$n due tasks', '$n 项待办任务');
+  String dueFlashcardsPill(int n) => _t('$n kartu jatuh tempo', n == 1 ? '1 card due' : '$n cards due', '$n 张闪卡待复习');
+  String get examTag => _t('Ujian / Kuis', 'Exam / Quiz', '考试 / 测验');
+  String get examTagHint => _t(
+    'Tampilkan hitung mundur & hubungkan ke Review H-1',
+    'Show countdown & link to Exam-Eve Review',
+    '显示倒计时并关联考前重点复习',
+  );
+  String examCountdown(int days) {
+    if (days < 0) return _t('Ujian lewat', 'Exam passed', '考试已过');
+    if (days == 0) return _t('Ujian Hari Ini', 'Exam Today', '今日考试');
+    return _t('H-$days Ujian', '${days}d to Exam', '距考试 $days 天');
+  }
+
+  String get subtasks => _t('Sub-tugas / Checklist', 'Sub-tasks / Checklist', '子任务 / 清单');
+  String get addSubtaskHint => _t('Tambah langkah tugas…', 'Add a step…', '添加步骤…');
+  String get addSubtask => _t('Tambah langkah', 'Add step', '添加步骤');
+  String subtaskProgress(int done, int total) => _t('$done/$total selesai', '$done/$total done', '已完成 $done/$total');
   String get newTask => _t('Tugas Baru', 'New Task', '新建任务');
   String get titleField => _t('Judul *', 'Title *', '标题 *');
   String get description => _t('Deskripsi', 'Description', '描述');
@@ -177,7 +199,7 @@ class S {
   String get prevWeek => _t('Minggu sebelumnya', 'Previous week', '上一周');
   String get nextWeek => _t('Minggu berikutnya', 'Next week', '下一周');
 
-  // ---------- Mata kuliah ----------
+  // ---------- Mata kuliah & Course Hub ----------
   String get deleteCourseTitle => _t('Hapus mata kuliah?', 'Delete course?', '删除课程？');
   String get deleteCourseBody => _t(
     'Tugas, flashcard, dan catatan terkait tidak ikut terhapus.',
@@ -185,9 +207,25 @@ class S {
     '关联的任务、闪卡和笔记不会被删除。',
   );
   String get noCourses => _t('Belum ada mata kuliah.', 'No courses yet.', '暂无课程。');
+  String get courseNotFound => _t(
+    'Mata kuliah tidak ditemukan. Mungkin sudah dihapus.',
+    'Course not found. It may have been deleted.',
+    '未找到该课程，可能已被删除。',
+  );
+  String get noTasksForCourse => _t(
+    'Belum ada tugas untuk mata kuliah ini.',
+    'No tasks for this course yet.',
+    '该课程下暂无任务。',
+  );
+  String get noCardsForCourse => _t(
+    'Belum ada flashcard untuk mata kuliah ini.',
+    'No flashcards for this course yet.',
+    '该课程下暂无闪卡。',
+  );
   String absences(int n, int? max) => max != null
       ? _t('Tidak masuk · $n/$max', 'Absent · $n/$max', '缺勤 · $n/$max')
       : _t('Tidak masuk · ${n}x', 'Absent · ${n}x', '缺勤 · $n次');
+  String get attendanceWarning => _t('Sisa 1x absen', '1 absence left', '仅剩 1 次缺勤机会');
   String get decAbsence => _t('Kurangi tidak masuk', 'Decrease absences', '减少缺勤次数');
   String get incAbsence => _t('Tambah tidak masuk', 'Increase absences', '增加缺勤次数');
   String get editCourse => _t('Ubah Mata Kuliah', 'Edit Course', '编辑课程');
@@ -206,7 +244,7 @@ class S {
   String get absenceLimitHint => _t('Mis. 3', 'E.g. 3', '例如 3');
   String get number1to50 => _t('Angka 1–50', 'Number 1–50', '请输入 1–50 的数字');
 
-  // ---------- Flashcard ----------
+  // ---------- Flashcard & Pomodoro ----------
   String get flashcards => _t('Flashcard', 'Flashcards', '闪卡');
   String get addCard => _t('Tambah kartu', 'Add card', '添加卡片');
   String deleteCardsTitle(int n) => _t(
@@ -260,6 +298,24 @@ class S {
     n == 1 ? '1 card to review · $courses' : '$n cards to review · $courses',
     '$n 张卡片待巩固 · $courses',
   );
+  String get focusTimer => _t('Timer Fokus', 'Focus Timer', '专注计时器');
+  String get focusPhase => _t('Fokus', 'Focus', '专注');
+  String get breakPhase => _t('Istirahat', 'Break', '休息');
+  String get customTimerTitle => _t('Atur Timer Fokus', 'Customize Focus Timer', '自定义专注计时');
+  String focusMinutesLabel(int m) => _t('Durasi fokus: $m menit', 'Focus duration: $m min', '专注时长：$m 分钟');
+  String breakMinutesLabel(int m) => _t('Durasi istirahat: $m menit', 'Break duration: $m min', '休息时长：$m 分钟');
+  String get focusDoneMsg => _t(
+    'Sesi fokus selesai! Waktunya istirahat.',
+    'Focus session complete! Time for a break.',
+    '专注时间结束！休息一下吧。',
+  );
+  String get breakDoneMsg => _t(
+    'Waktu istirahat selesai! Siap fokus lagi.',
+    'Break is over! Ready to focus again.',
+    '休息结束！准备继续专注吧。',
+  );
+  String get resetTimer => _t('Atur ulang timer', 'Reset timer', '重置计时器');
+  String get skipPhase => _t('Ganti sesi', 'Switch phase', '切换阶段');
 
   // Pengulangan berjarak
   String get gradeAgain => _t('Lupa', 'Again', '忘记');
@@ -301,6 +357,8 @@ class S {
   String get noNotesMatch => _t('Tidak ada catatan untuk mata kuliah ini.', 'No notes for this course.', '该课程下暂无笔记。');
   String get note => _t('Catatan', 'Note', '笔记');
   String get newNote => _t('Catatan Baru', 'New Note', '新建笔记');
+  String get pinNote => _t('Sematkan catatan', 'Pin note', '置顶笔记');
+  String get unpinNote => _t('Lepas sematan', 'Unpin note', '取消置顶');
   String get deleteNoteTitle => _t('Hapus catatan?', 'Delete note?', '删除笔记？');
   String deleteNoteBody(String title) => _t(
     'Catatan "$title" akan dihapus permanen.',

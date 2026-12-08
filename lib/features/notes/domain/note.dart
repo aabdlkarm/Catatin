@@ -8,6 +8,7 @@ class Note {
     this.courseId,
     required this.updatedAt,
     this.attachments = const [],
+    this.pinned = false,
   });
 
   final String id;
@@ -16,6 +17,7 @@ class Note {
   final String? courseId;
   final DateTime updatedAt;
   final List<NoteAttachment> attachments;
+  final bool pinned;
 
   factory Note.fromJson(Map<String, dynamic> j) => Note(
     id: j['id'] as String,
@@ -24,11 +26,18 @@ class Note {
     courseId: j['course_id'] as String?,
     updatedAt: DateTime.parse(j['updated_at'] as String).toLocal(),
     attachments: NoteAttachment.listFromJson(j['attachments']),
+    pinned: (j['pinned'] as bool?) ?? false,
   );
 }
 
 class NoteDraft {
-  const NoteDraft({required this.title, required this.content, this.courseId, this.attachments = const []});
+  const NoteDraft({
+    required this.title,
+    required this.content,
+    this.courseId,
+    this.attachments = const [],
+    this.pinned = false,
+  });
 
   final String title;
 
@@ -36,11 +45,13 @@ class NoteDraft {
   final String content;
   final String? courseId;
   final List<NoteAttachment> attachments;
+  final bool pinned;
 
   Map<String, dynamic> toJson() => {
     'title': title.trim(),
     'content': content,
     'course_id': courseId,
     'attachments': [for (final a in attachments) a.toJson()],
+    'pinned': pinned,
   };
 }

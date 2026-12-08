@@ -1,15 +1,16 @@
 import 'dart:ui' show PathMetric;
 
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format.dart';
+import '../../../core/l10n/strings.dart';
 import '../../../core/ui/app_card.dart';
 import '../../../core/ui/icon_tile.dart';
 import '../../../core/ui/theme/catatin_colors.dart';
 import '../../courses/domain/course.dart';
 import '../../tasks/domain/task.dart';
-import '../../../core/l10n/strings.dart';
 
 /// Kartu agenda (UI-CAL-3) untuk matkul atau tugas.
 class AgendaCard extends StatelessWidget {
@@ -24,6 +25,7 @@ class AgendaCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cc = context.cc;
     final text = Theme.of(context).textTheme;
+    final s = context.s;
     final c = course;
     final t = task;
     final (IconTile tile, String title, String meta) = c != null
@@ -39,9 +41,19 @@ class AgendaCard extends StatelessWidget {
         : (
             IconTile(icon: Icons.checklist_rounded, color: cc.yellow),
             t!.title,
-            '${context.s.task} · ${DateFormat('HH:mm').format(t.dueAt!)}',
+            '${s.task} · ${DateFormat('HH:mm').format(t.dueAt!)}',
           );
+
+    final showAttendanceAlert = c != null && (c.isAbsenceLimitReached || c.isAttendanceWarning);
+
     return AppCard(
+      onTap: () {
+        if (c != null) {
+          context.push('/courses/${c.id}');
+        } else if (t != null) {
+          context.push('/tasks/${t.id}');
+        }
+      },
       child: Row(
         children: [
           tile,
@@ -63,6 +75,33 @@ class AgendaCard extends StatelessWidget {
               ],
             ),
           ),
+          if (showAttendanceAlert) ...[
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: ShapeDecoration(
+                color: c.isAbsenceLimitReached ? cc.redSoft : cc.yellow.withValues(alpha: 0.16),
+                shape: const StadiumBorder(),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 13,
+                    color: c.isAbsenceLimitReached ? cc.red : cc.yellow,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    c.isAbsenceLimitReached ? s.attendanceLimit : s.attendanceWarning,
+                    style: text.labelSmall!.copyWith(
+                      color: c.isAbsenceLimitReached ? cc.red : cc.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

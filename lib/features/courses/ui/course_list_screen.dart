@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format.dart';
+import '../../../core/l10n/strings.dart';
 import '../../../core/ui/app_card.dart';
 import '../../../core/ui/app_fab.dart';
 import '../../../core/ui/confirm_dialog.dart';
@@ -12,7 +13,6 @@ import '../../../core/ui/theme/catatin_colors.dart';
 import '../../../core/ui/top_bar.dart';
 import '../domain/course.dart';
 import 'courses_controller.dart';
-import '../../../core/l10n/strings.dart';
 
 String courseSchedule(Course c, [S? strings]) => [
   '${(strings ?? S.current).dayNames[c.dayOfWeek - 1]} · ${formatMinute(c.startMinute)}–${formatMinute(c.endMinute)}',
@@ -63,7 +63,8 @@ class CourseListScreen extends ConsumerWidget {
                       padding: const EdgeInsets.only(bottom: 10),
                       child: _CourseRow(
                         course: c,
-                        onEdit: () => context.push('/courses/${c.id}'),
+                        onOpenHub: () => context.push('/courses/${c.id}'),
+                        onEdit: () => context.push('/courses/${c.id}/edit'),
                         onDelete: () => _delete(context, ref, c),
                         onIncrementAbsence: () => ctrl.incrementAbsence(c.id),
                         onDecrementAbsence: () => ctrl.decrementAbsence(c.id),
@@ -76,10 +77,11 @@ class CourseListScreen extends ConsumerWidget {
   }
 }
 
-/// Kartu matkul sesuai Figma (CourseRow + Chip pill absensi Foundations).
+/// Kartu matkul sesuai Figma (CourseRow + Chip pill absensi Foundations + Attendance Guard).
 class _CourseRow extends StatelessWidget {
   const _CourseRow({
     required this.course,
+    required this.onOpenHub,
     required this.onEdit,
     required this.onDelete,
     required this.onIncrementAbsence,
@@ -87,6 +89,7 @@ class _CourseRow extends StatelessWidget {
   });
 
   final Course course;
+  final VoidCallback onOpenHub;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final VoidCallback onIncrementAbsence;
@@ -97,25 +100,41 @@ class _CourseRow extends StatelessWidget {
     final cc = context.cc;
     final text = Theme.of(context).textTheme;
     final max = course.maxAbsences;
-    final isDanger = max != null && course.absentCount >= max;
+    final isDanger = course.isAbsenceLimitReached;
+    final isWarning = course.isAttendanceWarning;
     final hasAbsences = course.absentCount > 0;
 
     final pillBg = isDanger
         ? cc.redSoft
+        : isWarning
+        ? cc.yellow.withValues(alpha: 0.16)
         : hasAbsences
         ? cc.primarySoft
         : cc.page;
     final pillFg = isDanger
         ? cc.red
+        : isWarning
+        ? cc.textPrimary
         : hasAbsences
         ? cc.primary
         : cc.textSecondary;
+    final pillIconColor = isDanger
+        ? cc.red
+        : isWarning
+        ? cc.yellow
+        : pillFg;
+
     final s = context.s;
-    final absenceLabel = s.absences(course.absentCount, max);
+    final baseLabel = s.absences(course.absentCount, max);
+    final absenceLabel = isDanger
+        ? '$baseLabel · ${s.attendanceLimit}'
+        : isWarning
+        ? '$baseLabel · ${s.attendanceWarning}'
+        : baseLabel;
 
     return AppCard(
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-      onTap: onEdit,
+      onTap: onOpenHub,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -154,28 +173,38 @@ class _CourseRow extends StatelessWidget {
             padding: const EdgeInsets.only(left: 28, right: 8),
             child: Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: pillBg,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.event_busy_rounded, size: 14, color: pillFg),
-                      const SizedBox(width: 6),
-                      Text(
-                        absenceLabel,
-                        style: text.labelSmall!.copyWith(
-                          color: pillFg,
-                          fontWeight: FontWeight.w600,
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: pillBg,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          isDanger || isWarning ? Icons.warning_amber_rounded : Icons.event_busy_rounded,
+                          size: 14,
+                          color: pillIconColor,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            absenceLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.labelSmall!.copyWith(
+                              color: pillFg,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 _AbsenceStepButton(
                   tooltip: s.decAbsence,
                   icon: Icons.remove_rounded,

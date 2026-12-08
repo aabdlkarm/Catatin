@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/ui/login_screen.dart';
 import '../../features/calendar/ui/calendar_screen.dart';
+import '../../features/courses/ui/course_detail_screen.dart';
 import '../../features/courses/ui/course_form_screen.dart';
 import '../../features/courses/ui/course_list_screen.dart';
 import '../../features/flashcards/ui/flashcard_form_screen.dart';
@@ -97,7 +98,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         (_) => const CourseListScreen(),
         routes: [
           fullScreen('new', (_) => const CourseFormScreen()),
-          fullScreen(':id', (s) => CourseFormScreen(courseId: s.pathParameters['id'])),
+          fullScreen(
+            ':id',
+            (s) => CourseDetailScreen(courseId: s.pathParameters['id']!),
+            routes: [
+              fullScreen('edit', (s) => CourseFormScreen(courseId: s.pathParameters['id'])),
+            ],
+          ),
         ],
       ),
       StatefulShellRoute.indexedStack(
@@ -126,7 +133,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                     (_) => const CourseListScreen(),
                     routes: [
                       fullScreen('new', (_) => const CourseFormScreen()),
-                      fullScreen(':id', (s) => CourseFormScreen(courseId: s.pathParameters['id'])),
+                      fullScreen(
+                        ':id',
+                        (s) => CourseDetailScreen(courseId: s.pathParameters['id']!),
+                        routes: [
+                          fullScreen('edit', (s) => CourseFormScreen(courseId: s.pathParameters['id'])),
+                        ],
+                      ),
                     ],
                   ),
                 ],

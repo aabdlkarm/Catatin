@@ -61,6 +61,16 @@ class Course {
   /// Batas maksimal ketidakhadiran (opsional).
   final int? maxAbsences;
 
+  /// Sisa jatah tidak masuk sebelum mencapai batas (null jika tanpa batas).
+  int? get remainingAbsences => maxAbsences == null ? null : maxAbsences! - absentCount;
+
+  /// True jika batas absensi sudah tercapai atau terlampaui.
+  bool get isAbsenceLimitReached => maxAbsences != null && absentCount >= maxAbsences!;
+
+  /// True jika jatah tidak masuk tinggal 1 kali lagi sebelum mencapai batas.
+  bool get isAttendanceWarning =>
+      maxAbsences != null && maxAbsences! > 0 && absentCount == maxAbsences! - 1;
+
   factory Course.fromJson(Map<String, dynamic> j) => Course(
     id: j['id'] as String,
     name: j['name'] as String,

@@ -13,6 +13,8 @@ import '../../../core/ui/states.dart';
 import '../../../core/ui/theme/catatin_colors.dart';
 import '../../../core/ui/top_bar.dart';
 import '../../courses/ui/courses_controller.dart';
+import '../../tasks/domain/task.dart';
+import '../../tasks/ui/tasks_controller.dart';
 import '../domain/flashcard.dart';
 import 'flash_tile.dart';
 import 'flashcards_controller.dart';
@@ -48,6 +50,7 @@ class FlashcardsScreen extends ConsumerWidget {
     final cards = ref.watch(flashcardsControllerProvider);
     final coursesAsync = ref.watch(coursesControllerProvider);
     final courses = coursesAsync.value ?? const [];
+    final tasks = ref.watch(tasksControllerProvider).value ?? const [];
     // Filter ke matkul yang sudah dihapus diperlakukan sebagai "Semua".
     final filter = sanitizeCourseId(coursesAsync, ref.watch(flashcardFilterProvider));
     final byId = ref.watch(courseByIdProvider);
@@ -56,14 +59,17 @@ class FlashcardsScreen extends ConsumerWidget {
     final visibleIds = visible.map((f) => f.id).toSet();
     final now = ref.watch(clockProvider)();
 
-    // Deteksi kartu Lupa/Ragu/jatuh tempo untuk mata kuliah yang jadwalnya besok.
+    // Gabungkan matkul jadwal besok + matkul yang punya Ujian/Kuis hari ini atau besok.
     final tomorrowDay = (now.weekday % 7) + 1;
-    final tomorrowCourses = courses.where((c) => c.dayOfWeek == tomorrowDay).toList();
-    final tomorrowCourseIds = {for (final c in tomorrowCourses) c.id};
-    final examEveCards = allCards.where((f) => isExamEveCard(f, tomorrowCourseIds, now)).toList();
+    final targetCourseIds = {
+      for (final c in courses)
+        if (c.dayOfWeek == tomorrowDay) c.id,
+      ...examEveCourseIdsFromTasks(tasks, now),
+    };
+    final examEveCards = allCards.where((f) => isExamEveCard(f, targetCourseIds, now)).toList();
     final examEveCourseIds = {for (final f in examEveCards) ?f.courseId};
     final examEveCourseNames = [
-      for (final c in tomorrowCourses)
+      for (final c in courses)
         if (examEveCourseIds.contains(c.id)) c.name,
     ];
 

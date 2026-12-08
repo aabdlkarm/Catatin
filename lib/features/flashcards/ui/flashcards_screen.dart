@@ -3,9 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format.dart';
+import '../../../core/l10n/strings.dart';
 import '../../../core/ui/app_fab.dart';
 import '../../../core/ui/confirm_dialog.dart';
 import '../../../core/ui/error_retry.dart';
+import '../../../core/ui/icon_tile.dart';
 import '../../../core/ui/section_header.dart';
 import '../../../core/ui/states.dart';
 import '../../../core/ui/theme/catatin_colors.dart';
@@ -15,7 +17,6 @@ import '../domain/flashcard.dart';
 import 'flash_tile.dart';
 import 'flashcards_controller.dart';
 import 'study_hero.dart';
-import '../../../core/l10n/strings.dart';
 
 class FlashcardsScreen extends ConsumerWidget {
   const FlashcardsScreen({super.key});
@@ -50,9 +51,21 @@ class FlashcardsScreen extends ConsumerWidget {
     // Filter ke matkul yang sudah dihapus diperlakukan sebagai "Semua".
     final filter = sanitizeCourseId(coursesAsync, ref.watch(flashcardFilterProvider));
     final byId = ref.watch(courseByIdProvider);
-    final visible = (cards.value ?? const <Flashcard>[]).where((f) => filter == null || f.courseId == filter).toList();
+    final allCards = cards.value ?? const <Flashcard>[];
+    final visible = allCards.where((f) => filter == null || f.courseId == filter).toList();
     final visibleIds = visible.map((f) => f.id).toSet();
     final now = ref.watch(clockProvider)();
+
+    // Deteksi kartu Lupa/Ragu/jatuh tempo untuk mata kuliah yang jadwalnya besok.
+    final tomorrowDay = (now.weekday % 7) + 1;
+    final tomorrowCourses = courses.where((c) => c.dayOfWeek == tomorrowDay).toList();
+    final tomorrowCourseIds = {for (final c in tomorrowCourses) c.id};
+    final examEveCards = allCards.where((f) => isExamEveCard(f, tomorrowCourseIds, now)).toList();
+    final examEveCourseIds = {for (final f in examEveCards) ?f.courseId};
+    final examEveCourseNames = [
+      for (final c in tomorrowCourses)
+        if (examEveCourseIds.contains(c.id)) c.name,
+    ];
 
     final selection = ref.watch(flashcardSelectionProvider);
     final selectedIds = selection.selectedIds.intersection(visibleIds);
@@ -181,6 +194,14 @@ class FlashcardsScreen extends ConsumerWidget {
                             courseName: filter == null ? null : byId[filter]?.name,
                             onTap: study,
                           ),
+                          if (examEveCards.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            _ExamEveCard(
+                              count: examEveCards.length,
+                              courseNames: examEveCourseNames.join(', '),
+                              onTap: () => context.push('/flashcards/study?mode=exam'),
+                            ),
+                          ],
                           const SizedBox(height: 24),
                         ],
                         Row(
@@ -243,6 +264,73 @@ class FlashcardsScreen extends ConsumerWidget {
                     ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ExamEveCard extends StatelessWidget {
+  const _ExamEveCard({
+    required this.count,
+    required this.courseNames,
+    required this.onTap,
+  });
+
+  final int count;
+  final String courseNames;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cc = context.cc;
+    final text = Theme.of(context).textTheme;
+    final s = context.s;
+    final radius = BorderRadius.circular(20);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: cc.card,
+        borderRadius: radius,
+        border: Border.all(color: cc.yellow.withValues(alpha: 0.45)),
+        boxShadow: [cc.cardShadow],
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                IconTile(icon: Icons.bolt_rounded, color: cc.yellow, size: 42),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s.examEveTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.labelLarge!.copyWith(color: cc.textPrimary),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        s.examEveSubtitle(count, courseNames),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(Icons.chevron_right_rounded, color: cc.textSecondary),
+              ],
+            ),
+          ),
         ),
       ),
     );

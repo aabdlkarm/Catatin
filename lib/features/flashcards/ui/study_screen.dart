@@ -22,12 +22,16 @@ import 'flashcards_controller.dart';
 /// Lupa / Ragu / Ingat dan jadwal berikutnya disimpan. Kartu yang dinilai
 /// Lupa diulang lagi di akhir sesi.
 ///
+/// Mode Review H-1 ([examEve]): kartu lemah (Lupa/Ragu) dan jatuh tempo
+/// khusus mata kuliah yang jadwalnya jatuh besok.
+///
 /// Mode latihan: semua kartu, tanpa penilaian; jadwal tidak berubah.
 class StudyScreen extends ConsumerStatefulWidget {
-  const StudyScreen({super.key, this.courseId, this.practice = false});
+  const StudyScreen({super.key, this.courseId, this.practice = false, this.examEve = false});
 
   final String? courseId;
   final bool practice;
+  final bool examEve;
 
   @override
   ConsumerState<StudyScreen> createState() => _StudyScreenState();
@@ -87,6 +91,18 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
 
   List<String> _buildQueue(List<Flashcard> list, DateTime now) {
     if (_practice) return [for (final f in list) f.id];
+    if (widget.examEve) {
+      final indexed = [for (final (i, f) in list.indexed) (i, f)];
+      indexed.sort((a, b) {
+        final lapsesCmp = b.$2.schedule.lapses.compareTo(a.$2.schedule.lapses);
+        if (lapsesCmp != 0) return lapsesCmp;
+        final easeCmp = a.$2.schedule.ease.compareTo(b.$2.schedule.ease);
+        if (easeCmp != 0) return easeCmp;
+        final dueCmp = compareDue(a.$2.schedule, b.$2.schedule);
+        return dueCmp != 0 ? dueCmp : a.$1.compareTo(b.$1);
+      });
+      return [for (final (_, f) in indexed) f.id];
+    }
     final due = [
       for (final (i, f) in list.indexed)
         if (f.isDue(now)) (i, f),
@@ -145,15 +161,27 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
     final byId = ref.watch(courseByIdProvider);
     final course = widget.courseId == null ? null : byId[widget.courseId];
     final s = context.s;
+    final title = widget.examEve
+        ? s.examEveReview
+        : course == null
+        ? s.study
+        : s.studyCourse(course.name);
     return Scaffold(
-      appBar: AppTopBar.back(course == null ? s.study : s.studyCourse(course.name)),
+      appBar: AppTopBar.back(title),
       body: cards.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => ErrorRetry(onRetry: () => ref.invalidate(flashcardsControllerProvider)),
         data: (all) {
-          final list = all.where((f) => widget.courseId == null || f.courseId == widget.courseId).toList();
-          if (list.isEmpty) return Center(child: Text(s.noCards));
           final now = _clock();
+          final tomorrowDay = (now.weekday % 7) + 1;
+          final tomorrowCourseIds = {
+            for (final c in byId.values)
+              if (c.dayOfWeek == tomorrowDay) c.id,
+          };
+          final list = widget.examEve
+              ? all.where((f) => isExamEveCard(f, tomorrowCourseIds, now)).toList()
+              : all.where((f) => widget.courseId == null || f.courseId == widget.courseId).toList();
+          if (list.isEmpty) return Center(child: Text(s.noCards));
           _queue ??= _buildQueue(list, now);
           if (_finished) {
             return _EndView(

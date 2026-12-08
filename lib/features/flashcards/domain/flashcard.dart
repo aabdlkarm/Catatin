@@ -57,3 +57,12 @@ class FlashcardDraft {
   /// Hanya isi kartu; jadwal tidak berubah saat kartu diedit.
   Map<String, dynamic> toJson() => {'front': front.trim(), 'back': back.trim(), 'course_id': courseId};
 }
+
+/// Kartu prioritas untuk Mode Review H-1 Ujian: milik mata kuliah besok
+/// yang pernah Lupa (lapses > 0), Ragu (ease < default), atau sedang jatuh tempo.
+bool isExamEveCard(Flashcard card, Set<String> tomorrowCourseIds, DateTime now) {
+  if (card.courseId == null || !tomorrowCourseIds.contains(card.courseId)) return false;
+  return card.schedule.lapses > 0 ||
+      card.schedule.ease < CardSchedule.defaultEase ||
+      card.isDue(now);
+}

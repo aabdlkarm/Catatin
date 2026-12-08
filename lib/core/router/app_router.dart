@@ -87,14 +87,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/login', pageBuilder: (c, s) => materialPage(s, const LoginScreen())),
       fullScreen(
         '/search',
-            (s) => SearchScreen(
+        (s) => SearchScreen(
           initialType: SearchType.values.where((t) => t.name == s.uri.queryParameters['type']).firstOrNull,
         ),
       ),
       fullScreen('/progress', (_) => const ProgressScreen()),
       fullScreen(
         '/courses',
-            (_) => const CourseListScreen(),
+        (_) => const CourseListScreen(),
         routes: [
           fullScreen('new', (_) => const CourseFormScreen()),
           fullScreen(':id', (s) => CourseFormScreen(courseId: s.pathParameters['id'])),
@@ -123,7 +123,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   fullScreen(
                     'courses',
-                        (_) => const CourseListScreen(),
+                    (_) => const CourseListScreen(),
                     routes: [
                       fullScreen('new', (_) => const CourseFormScreen()),
                       fullScreen(':id', (s) => CourseFormScreen(courseId: s.pathParameters['id'])),
@@ -140,7 +140,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                 const FlashcardsScreen(),
                 routes: [
                   fullScreen('new', (_) => const FlashcardFormScreen()),
-                  fullScreen('study', (s) => StudyScreen(courseId: s.uri.queryParameters['course'])),
+                  fullScreen(
+                    'study',
+                    (s) => StudyScreen(
+                      courseId: s.uri.queryParameters['course'],
+                      examEve: s.uri.queryParameters['mode'] == 'exam',
+                    ),
+                  ),
                   fullScreen(':id', (s) => FlashcardFormScreen(cardId: s.pathParameters['id'])),
                 ],
               ),

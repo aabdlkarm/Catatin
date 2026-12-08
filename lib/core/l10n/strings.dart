@@ -253,6 +253,13 @@ class S {
     'Card not found. It may have been deleted.',
     '未找到该卡片，可能已被删除。',
   );
+  String get examEveReview => _t('Review H-1 Ujian', 'Exam-Eve Review', '考前重点复习');
+  String get examEveTitle => _t('Mode Review H-1 Ujian', 'Exam-Eve Review Mode', '考前突击复习模式');
+  String examEveSubtitle(int n, String courses) => _t(
+    '$n kartu perlu diulang · $courses',
+    n == 1 ? '1 card to review · $courses' : '$n cards to review · $courses',
+    '$n 张卡片待巩固 · $courses',
+  );
 
   // Pengulangan berjarak
   String get gradeAgain => _t('Lupa', 'Again', '忘记');

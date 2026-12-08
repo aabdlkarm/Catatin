@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
+
 
 import '../../../core/l10n/strings.dart';
 import '../../../core/ui/theme/catatin_colors.dart';

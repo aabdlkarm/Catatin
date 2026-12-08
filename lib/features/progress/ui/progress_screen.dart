@@ -77,24 +77,54 @@ class _SummaryList extends StatelessWidget {
         const SizedBox(height: 24),
         SectionHeader(title: s.thisWeek),
         const SizedBox(height: 10),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 1.55,
-          children: [
-            _StatTile(icon: Icons.style_rounded, color: cc.blue, value: sum.cardsThisWeek, label: s.cardsStudied),
-            _StatTile(icon: Icons.timer_outlined, color: cc.primary, value: sum.minutesThisWeek, label: s.studyMinutes),
-            _StatTile(icon: Icons.school_rounded, color: cc.pink, value: sum.sessionsThisWeek, label: s.studySessions),
-            _StatTile(
-              icon: Icons.task_alt_rounded,
-              color: cc.yellow,
-              value: sum.tasksDoneThisWeek,
-              label: s.tasksCompleted,
-            ),
-          ],
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _StatTile(
+                  icon: Icons.style_rounded,
+                  color: cc.blue,
+                  value: sum.cardsThisWeek,
+                  label: s.cardsStudied,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _StatTile(
+                  icon: Icons.timer_outlined,
+                  color: cc.primary,
+                  value: sum.minutesThisWeek,
+                  label: s.studyMinutes,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _StatTile(
+                  icon: Icons.school_rounded,
+                  color: cc.pink,
+                  value: sum.sessionsThisWeek,
+                  label: s.studySessions,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _StatTile(
+                  icon: Icons.task_alt_rounded,
+                  color: cc.yellow,
+                  value: sum.tasksDoneThisWeek,
+                  label: s.tasksCompleted,
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 16),
         _WeekChart(summary: sum),
@@ -213,11 +243,12 @@ class _StatTile extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           IconTile(icon: icon, color: color, size: 34),
+          const SizedBox(height: 12),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('$value', style: text.titleLarge),
-              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodySmall),
+              Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.bodySmall),
             ],
           ),
         ],
@@ -304,6 +335,7 @@ class _ProgressRow extends StatelessWidget {
         Row(
           children: [
             Expanded(child: Text(label, style: text.bodyMedium)),
+            const SizedBox(width: 8),
             Text('${(ratio * 100).round()}%', style: text.labelLarge!.copyWith(color: cc.primaryStrong)),
           ],
         ),

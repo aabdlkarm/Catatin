@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/strings.dart';
 import '../../../core/ui/app_card.dart';
 import '../../../core/ui/confirm_dialog.dart';
 import '../../../core/ui/course_dropdown.dart';
@@ -15,8 +16,8 @@ import '../data/attachment_store.dart';
 import '../domain/note.dart';
 import '../domain/note_attachment.dart';
 import 'attachment_section.dart';
+import 'note_template_picker.dart';
 import 'notes_controller.dart';
-import '../../../core/l10n/strings.dart';
 
 class NoteEditorScreen extends ConsumerStatefulWidget {
   const NoteEditorScreen({super.key, this.noteId});
@@ -141,7 +142,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
         _snack(s.attachmentAddFailed);
       }
     } on Object {
-      if (mounted) _snack(s.attachmentAddFailed);
+      if (mounted) _snack(context.s.attachmentAddFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -204,7 +205,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: EdgeInsets.fromLTRB(20, 8, 20, 32 + MediaQuery.viewPaddingOf(context).bottom),
           children: [
             TextFormField(
               key: const ValueKey('note-title'),
@@ -216,7 +217,12 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
             ),
             const SizedBox(height: 16),
             CourseDropdown(value: _courseId, onChanged: (v) => setState(() => _courseId = v)),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
+            NoteTemplatePicker(
+              bodyController: _content,
+              titleController: _title,
+            ),
+            const SizedBox(height: 14),
             AppCard(
               radius: 24,
               padding: const EdgeInsets.all(18),

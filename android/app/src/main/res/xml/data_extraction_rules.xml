@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: lampiran catatan tidak ikut Auto Backup maupun pemindahan antar-perangkat. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="app_flutter/catatin/files/attachments" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="app_flutter/catatin/files/attachments" />
+    </device-transfer>
+</data-extraction-rules>

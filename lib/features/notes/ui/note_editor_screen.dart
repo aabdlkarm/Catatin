@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,7 +10,11 @@ import '../../../core/ui/theme/catatin_colors.dart';
 import '../../../core/ui/top_bar.dart';
 import '../../../core/validation.dart';
 import '../../courses/ui/courses_controller.dart';
+import '../data/attachment_picker.dart';
+import '../data/attachment_store.dart';
 import '../domain/note.dart';
+import '../domain/note_attachment.dart';
+import 'attachment_section.dart';
 import 'notes_controller.dart';
 import '../../../core/l10n/strings.dart';
 
@@ -31,10 +37,18 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
   bool _loaded = false;
   bool _busy = false;
 
+  List<NoteAttachment> _attachments = [];
+
+  /// Lampiran yang ditambahkan di sesi ini. Dibuang lagi bila catatan tidak jadi disimpan.
+  final _fresh = <NoteAttachment>[];
+  AttachmentStore? _attachmentStore;
+  bool _committed = false;
+
   bool get _isEdit => widget.noteId != null;
 
   @override
   void dispose() {
+    if (!_committed && _fresh.isNotEmpty) unawaited(_attachmentStore?.deleteAll([..._fresh]));
     _title.dispose();
     _content.dispose();
     super.dispose();
@@ -49,6 +63,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     _savedTitle = n.title;
     _content.text = n.content;
     _courseId = n.courseId;
+    _attachments = [...n.attachments];
   }
 
   void _snack(String msg) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
@@ -60,6 +75,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
       title: _title.text,
       content: _content.text,
       courseId: sanitizeCourseId(ref.read(coursesControllerProvider), _courseId),
+      attachments: List.of(_attachments),
     );
     try {
       final ctrl = ref.read(notesControllerProvider.notifier);
@@ -68,12 +84,74 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
       } else {
         await ctrl.add(draft);
       }
+      _committed = true;
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
       if (mounted) _snack(context.s.saveFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _addAttachments(AttachmentSource source) async {
+    if (_busy) return;
+    final s = context.s;
+    if (_attachments.length >= maxAttachmentsPerNote) {
+      _snack(s.attachmentLimit(maxAttachmentsPerNote));
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final picker = ref.read(attachmentPickerProvider);
+      final picked = switch (source) {
+        AttachmentSource.gallery => await picker.pickPhotos(),
+        AttachmentSource.camera => [?await picker.takePhoto()],
+        AttachmentSource.file => await picker.pickFiles(),
+      };
+      final AttachmentStore store = ref.read(attachmentStoreProvider);
+      _attachmentStore = store;
+      String? tooLarge;
+      var overLimit = false;
+      var failed = false;
+      for (final p in picked) {
+        if (_attachments.length >= maxAttachmentsPerNote) {
+          overLimit = true;
+          break;
+        }
+        try {
+          final a = await store.add(name: p.name, bytes: p.open());
+          if (!mounted) {
+            await store.delete(a);
+            return;
+          }
+          _attachments.add(a);
+          _fresh.add(a);
+        } on AttachmentTooLarge catch (e) {
+          tooLarge = e.name;
+        } on Object {
+          failed = true;
+        }
+      }
+      if (!mounted) return;
+      if (tooLarge != null) {
+        _snack(s.attachmentTooLarge(tooLarge, maxAttachmentBytes ~/ (1024 * 1024)));
+      } else if (overLimit) {
+        _snack(s.attachmentLimit(maxAttachmentsPerNote));
+      } else if (failed) {
+        _snack(s.attachmentAddFailed);
+      }
+    } on Object {
+      if (mounted) _snack(s.attachmentAddFailed);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _removeAttachment(NoteAttachment a) {
+    setState(() => _attachments.remove(a));
+    // Lampiran yang baru ditambahkan dan langsung dibuang: hapus berkasnya sekarang.
+    // Lampiran lama baru dihapus saat catatan disimpan.
+    if (_fresh.remove(a)) unawaited(_attachmentStore?.delete(a));
   }
 
   Future<void> _delete() async {
@@ -153,6 +231,13 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                     .copyWith(hintStyle: text.bodyMedium!.copyWith(color: cc.textSecondary)),
                 validator: (v) => (v?.length ?? 0) > 20000 ? s.maxChars(20000) : null,
               ),
+            ),
+            const SizedBox(height: 20),
+            AttachmentSection(
+              attachments: _attachments,
+              enabled: !_busy,
+              onAdd: _addAttachments,
+              onRemove: _removeAttachment,
             ),
           ],
         ),

@@ -209,3 +209,10 @@ flutter test test/features/auth/login_screen_test.dart   # satu file
 - **Test penyimpanan** untuk `LocalStore` dan repository lokal (di folder sementara), plus test alur aplikasi utuh (`test/core/local_app_test.dart` dan `test/core/new_features_app_test.dart` untuk ganti bahasa, notifikasi, serta ekspor→impor).
 - **Ubah data, jadwal ulang, dan migrasi**: algoritma pengulangan berjarak (`test/features/flashcards/srs_test.dart`), mode belajar dengan penilaian (`study_review_test.dart`), form ubah tugas & kartu (`task_edit_test.dart`, `flashcard_edit_test.dart`), serta migrasi skema dan cadangan lama (`test/core/storage/schema_test.dart`).
 - **Fitur baru**: rencana pengingat (`test/features/notifications`), ringkasan belajar (`test/features/progress`), pencarian (`test/features/search`), validasi cadangan (`test/features/backup`), filter tugas, dan teks dua bahasa (`test/core/strings_test.dart`).
+## Fitur tambahan (v3)
+
+- **Widget agenda (Android)**: widget layar utama berisi tanggal hari ini, tombol "+" tambah tugas, dan daftar kelas + tugas per hari yang bisa digulir. Ketuk acara untuk membuka tugas/matkulnya. Warna aksen mengikuti tema aplikasi. Kode: `lib/features/widget/` dan `android/.../CatatinWidget*.kt`.
+- **Lampiran catatan**: selain ketikan, catatan bisa diberi foto (galeri/kamera) dan berkas apa pun (PDF, Word, PPT, Excel, CSV, dll). Maks 10 lampiran per catatan, 25 MB per berkas. Foto tampil sebagai thumbnail (ketuk untuk layar penuh), berkas lain dibuka dengan aplikasi lain di HP. Lampiran tidak ikut Auto Backup Android.
+- **Peringatan jadwal bentrok**: saat menyimpan mata kuliah yang jamnya beririsan dengan matkul lain di hari yang sama, muncul dialog konfirmasi ("Simpan tetap" / "Ubah jadwal"). Tidak diblokir; jam yang hanya bersambung tidak dianggap bentrok.
+
+Setelah mengambil versi ini jalankan `flutter pub get` (ada paket baru: `open_filex`, `home_widget`).

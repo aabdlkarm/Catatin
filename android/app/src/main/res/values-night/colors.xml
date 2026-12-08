@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget layar utama (mode gelap). -->
+    <color name="widget_bg">#1E1B33</color>
+    <color name="widget_text_primary">#F3F1FF</color>
+    <color name="widget_text_secondary">#B9B5D6</color>
+    <color name="widget_accent">#A99BFF</color>
+    <color name="widget_overdue">#FF8A80</color>
+</resources>

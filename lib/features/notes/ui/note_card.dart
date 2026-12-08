@@ -51,6 +51,11 @@ class NoteCard extends StatelessWidget {
                     labelStyle: text.bodySmall!.copyWith(color: cc.primaryStrong, fontWeight: FontWeight.w600),
                   ),
                 ),
+              if (note.attachments.isNotEmpty) ...[
+                if (course != null) const SizedBox(width: 8),
+                Icon(Icons.attach_file_rounded, size: 16, color: cc.textSecondary),
+                Text('${note.attachments.length}', style: text.bodySmall),
+              ],
               const Spacer(),
               const SizedBox(width: 8),
               Text(formatEdited(note.updatedAt, now), style: text.bodySmall),

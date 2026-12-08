@@ -1,11 +1,14 @@
 import '../../../core/storage/local_store.dart';
+import 'attachment_store.dart';
 import '../domain/note.dart';
+import '../domain/note_attachment.dart';
 import '../domain/note_repository.dart';
 
 class LocalNoteRepository implements NoteRepository {
-  LocalNoteRepository(this._store, {this.clock = DateTime.now});
+  LocalNoteRepository(this._store, {this.clock = DateTime.now}) : _files = AttachmentStore(_store);
 
   final LocalStore _store;
+  final AttachmentStore _files;
   final DateTime Function() clock;
 
   static const _name = 'notes';
@@ -26,13 +29,37 @@ class LocalNoteRepository implements NoteRepository {
   });
 
   @override
-  Future<void> update(String id, NoteDraft d) => _store.updateList(_name, (rows) {
-    final now = _now();
-    return [
-      for (final r in rows) r['id'] == id ? {...r, ...d.toJson(), 'updated_at': now} : r,
-    ];
-  });
+  Future<void> update(String id, NoteDraft d) async {
+    var removed = <NoteAttachment>[];
+    await _store.updateList(_name, (rows) {
+      final now = _now();
+      final out = <Map<String, dynamic>>[];
+      for (final r in rows) {
+        if (r['id'] != id) {
+          out.add(r);
+          continue;
+        }
+        // Lampiran yang dibuang dari catatan ini; berkasnya dihapus setelah data tersimpan.
+        removed = [
+          for (final a in NoteAttachment.listFromJson(r['attachments']))
+            if (!d.attachments.any((n) => n.id == a.id)) a,
+        ];
+        out.add({...r, ...d.toJson(), 'updated_at': now});
+      }
+      return out;
+    });
+    await _files.deleteAll(removed);
+  }
 
   @override
-  Future<void> delete(String id) => _store.updateList(_name, (rows) => rows.where((r) => r['id'] != id).toList());
+  Future<void> delete(String id) async {
+    var removed = <NoteAttachment>[];
+    await _store.updateList(_name, (rows) {
+      for (final r in rows) {
+        if (r['id'] == id) removed = NoteAttachment.listFromJson(r['attachments']);
+      }
+      return rows.where((r) => r['id'] != id).toList();
+    });
+    await _files.deleteAll(removed);
+  }
 }

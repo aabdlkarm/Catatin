@@ -19,6 +19,7 @@ void main() {
       'title': 'A',
       'content': '  isi\n',
       'course_id': null,
+      'attachments': <Object?>[],
     });
   });
 }

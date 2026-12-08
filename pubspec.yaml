@@ -22,6 +22,10 @@ dependencies:
   timezone: ^0.11.2
   flutter_timezone: ^5.1.1
   file_picker: ^13.4.1
+  # Lampiran catatan: buka berkas dengan aplikasi lain (PDF, Word, Excel, ...).
+  open_filex: ^4.7.0
+  # Widget layar utama Android.
+  home_widget: ^0.10.0
 
 dev_dependencies:
   flutter_test:

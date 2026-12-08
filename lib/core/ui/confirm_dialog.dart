@@ -6,12 +6,18 @@ import 'theme/catatin_colors.dart';
 import '../l10n/strings.dart';
 
 /// CMP-11. Mengembalikan `true` hanya jika aksi ditekan; Batal / tutup = `false`.
+///
+/// Bawaannya dialog hapus (ikon tempat sampah, tombol merah). Untuk peringatan
+/// biasa (mis. jadwal bentrok) pakai [destructive] `false` + [icon] sendiri.
 Future<bool> showConfirmDialog(
   BuildContext context, {
   required String title,
   String? body,
   required String confirmLabel,
   bool showIcon = true,
+  IconData icon = Icons.delete_outline,
+  bool destructive = true,
+  String? cancelLabel,
 }) async {
   final result = await showDialog<bool>(
     context: context,
@@ -28,7 +34,11 @@ Future<bool> showConfirmDialog(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (showIcon) ...[
-                IconTile(icon: Icons.delete_outline, color: cc.redSoft, iconColor: cc.red),
+                IconTile(
+                  icon: icon,
+                  color: destructive ? cc.redSoft : cc.primarySoft,
+                  iconColor: destructive ? cc.red : cc.primaryStrong,
+                ),
                 const SizedBox(height: 16),
               ],
               Text(title, textAlign: TextAlign.center, style: text.titleLarge),
@@ -45,14 +55,16 @@ Future<bool> showConfirmDialog(
                 children: [
                   Expanded(
                     child: AppButton(
-                      label: ctx.s.cancel,
+                      label: cancelLabel ?? ctx.s.cancel,
                       variant: AppButtonVariant.secondary,
                       onPressed: () => Navigator.of(ctx).pop(false),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: _DestructiveButton(label: confirmLabel, onPressed: () => Navigator.of(ctx).pop(true)),
+                    child: destructive
+                        ? _DestructiveButton(label: confirmLabel, onPressed: () => Navigator.of(ctx).pop(true))
+                        : AppButton(label: confirmLabel, onPressed: () => Navigator.of(ctx).pop(true)),
                   ),
                 ],
               ),

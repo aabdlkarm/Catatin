@@ -53,6 +53,19 @@ GoRoute fullScreen(String path, Widget Function(GoRouterState s) build, {List<Ro
   routes: routes,
 );
 
+/// Ubah rute mentah dari widget menjadi rute aplikasi; null bila bukan rute widget.
+String? _widgetPathToRoute(Uri uri) {
+  final seg = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+  if (seg.isEmpty) return null;
+  final id = seg.length > 1 ? Uri.encodeComponent(seg[1]) : null;
+  return switch (seg.first) {
+    'new-task' => '/tasks/new',
+    'task' when id != null => '/tasks/$id',
+    'course' => '/calendar/courses',
+    _ => null,
+  };
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
   final auth = ref.watch(authRepositoryProvider);
   final refresh = _StreamListenable(auth.authStateChanges());
@@ -61,6 +74,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/tasks',
     refreshListenable: refresh,
     redirect: (context, state) {
+      // Pengaman: alamat dari widget (mis. /new-task, /task/<id>) yang sampai sebagai rute.
+      final widgetRoute = _widgetPathToRoute(state.uri);
+      if (widgetRoute != null) return widgetRoute;
       final loggedIn = auth.currentUser != null;
       final atLogin = state.matchedLocation == '/login';
       if (!loggedIn) return atLogin ? null : '/login';
@@ -71,7 +87,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/login', pageBuilder: (c, s) => materialPage(s, const LoginScreen())),
       fullScreen(
         '/search',
-        (s) => SearchScreen(
+            (s) => SearchScreen(
           initialType: SearchType.values.where((t) => t.name == s.uri.queryParameters['type']).firstOrNull,
         ),
       ),

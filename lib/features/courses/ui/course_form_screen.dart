@@ -9,6 +9,7 @@ import '../../../core/ui/pickers.dart';
 import '../../../core/ui/theme/catatin_colors.dart';
 import '../../../core/validation.dart';
 import '../domain/course.dart';
+import '../domain/course_conflicts.dart';
 import 'courses_controller.dart';
 import '../../../core/l10n/strings.dart';
 
@@ -105,6 +106,28 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
     );
     setState(() => _saving = true);
     try {
+      // Bentrok dengan matkul lain hanya peringatan: pengguna boleh tetap menyimpan.
+      final conflicts = findCourseConflicts(
+        draft,
+        ref.read(coursesControllerProvider).value ?? const [],
+        excludeId: widget.courseId,
+      );
+      if (conflicts.isNotEmpty) {
+        final s = context.s;
+        final list = conflicts
+            .map((c) => '• ${c.name} (${formatMinute(c.startMinute)}–${formatMinute(c.endMinute)})')
+            .join('\n');
+        final proceed = await showConfirmDialog(
+          context,
+          title: s.scheduleConflictTitle,
+          body: s.scheduleConflictBody(s.dayNames[draft.dayOfWeek - 1], list),
+          confirmLabel: s.saveAnyway,
+          cancelLabel: s.changeSchedule,
+          icon: Icons.event_busy_rounded,
+          destructive: false,
+        );
+        if (!proceed || !mounted) return;
+      }
       final ctrl = ref.read(coursesControllerProvider.notifier);
       if (_isEdit) {
         await ctrl.edit(widget.courseId!, draft);
@@ -395,4 +418,4 @@ class _TimeField extends StatelessWidget {
       ),
     );
   }
-}
+}

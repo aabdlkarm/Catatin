@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget layar utama (mode terang). Aksen "+" ditimpa dari tema aplikasi. -->
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_text_primary">#1C1A33</color>
+    <color name="widget_text_secondary">#6B6787</color>
+    <color name="widget_accent">#6C52E7</color>
+    <color name="widget_overdue">#C93432</color>
+</resources>

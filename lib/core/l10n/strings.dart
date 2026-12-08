@@ -249,6 +249,37 @@ class S {
   String editedMinutes(int n) => _t('Diubah $n menit lalu', n == 1 ? 'Edited 1 minute ago' : 'Edited $n minutes ago');
   String editedHours(int n) => _t('Diubah $n jam lalu', n == 1 ? 'Edited 1 hour ago' : 'Edited $n hours ago');
   String get yesterday => _t('Kemarin', 'Yesterday');
+  String get tomorrow => _t('Besok', 'Tomorrow');
+
+  // ---------- Lampiran catatan ----------
+  String get attachments => _t('Lampiran', 'Attachments');
+  String get attachmentsHint => _t('Foto, PDF, Word, PPT, Excel, dan file lain.', 'Photos, PDF, Word, PPT, Excel and other files.');
+  String get addAttachment => _t('Tambah', 'Add');
+  String get attachPhotoGallery => _t('Foto dari galeri', 'Photo from gallery');
+  String get attachTakePhoto => _t('Ambil foto', 'Take a photo');
+  String get attachFile => _t('File (PDF, Word, PPT, Excel, dll.)', 'File (PDF, Word, PPT, Excel, etc.)');
+  String get removeAttachment => _t('Hapus lampiran', 'Remove attachment');
+  String get attachmentMissing => _t('File tidak ditemukan di perangkat ini', 'File not found on this device');
+  String get cannotOpenFile => _t('Tidak ada aplikasi untuk membuka file ini.', 'No app can open this file.');
+  String get attachmentAddFailed => _t('Gagal menambahkan lampiran.', 'Could not add the attachment.');
+  String attachmentTooLarge(String name, int maxMb) =>
+      _t('"$name" lebih besar dari $maxMb MB.', '"$name" is larger than $maxMb MB.');
+  String attachmentLimit(int max) =>
+      _t('Maksimal $max lampiran per catatan.', 'Up to $max attachments per note.');
+
+  // ---------- Bentrok jadwal ----------
+  String get scheduleConflictTitle => _t('Jadwal bentrok', 'Schedule conflict');
+  String scheduleConflictBody(String day, String list) => _t(
+    'Pada hari $day, jam ini beririsan dengan:\n$list\n\nTetap simpan jadwal ini?',
+    'On $day, these times overlap with:\n$list\n\nSave this schedule anyway?',
+  );
+  String get saveAnyway => _t('Tetap simpan', 'Save anyway');
+  String get changeSchedule => _t('Ubah jadwal', 'Change schedule');
+
+  // ---------- Widget layar utama ----------
+  String get widgetSignedOut => _t('Buka Catatin untuk masuk', 'Open Catatin to sign in');
+  String get widgetEmpty => _t('Tidak ada agenda 2 minggu ke depan', 'Nothing scheduled for the next 2 weeks');
+  String get widgetDue => _t('Tenggat', 'Due');
 
   // ---------- Profil & pengaturan ----------
   String get profile => _t('Profil', 'Profile');

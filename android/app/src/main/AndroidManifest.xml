@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Aplikasi berjalan offline: tidak meminta izin internet.
-         allowBackup default (true): data ikut Auto Backup Android ke akun Google pengguna. -->
+         allowBackup default (true): data ikut Auto Backup Android ke akun Google pengguna,
+         kecuali lampiran catatan (lihat res/xml/backup_rules.xml): lampiran bisa besar dan
+         melewati batas 25 MB Auto Backup sehingga seluruh cadangan gagal. -->
     <!-- Pengingat tugas & kelas (Android 13+ meminta izin saat dipakai). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Menjadwalkan ulang pengingat setelah HP dinyalakan ulang. -->
@@ -8,7 +10,9 @@
     <application
         android:label="Catatin"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -21,11 +25,32 @@
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
                 android:resource="@style/NormalTheme" />
+            <!-- Alamat dari widget (catatin://widget/...) ditangani sendiri oleh app
+                 (lib/app.dart); jangan diteruskan Flutter ke router sebagai rute. -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Isi daftar agenda di widget layar utama. -->
+        <service
+            android:name=".CatatinWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+        <!-- Widget layar utama (paket home_widget). -->
+        <receiver
+            android:name=".CatatinWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/catatin_widget_info" />
+        </receiver>
         <!-- flutter_local_notifications: menampilkan notifikasi terjadwal dan
              menjadwalkan ulang setelah boot / pembaruan aplikasi. -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />

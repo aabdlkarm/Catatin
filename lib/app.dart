@@ -1,4 +1,9 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:home_widget/home_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/l10n/strings.dart';
@@ -11,6 +16,10 @@ import 'features/notifications/domain/notification_scheduler.dart';
 import 'features/notifications/domain/reminder_plan.dart';
 import 'features/notifications/ui/reminder_sync.dart';
 import 'features/settings/ui/settings_controller.dart';
+import 'features/widget/data/home_widget_gateway.dart';
+import 'features/widget/domain/widget_agenda.dart';
+import 'features/widget/domain/widget_links.dart';
+import 'features/widget/ui/widget_agenda_provider.dart';
 
 class CatatinApp extends ConsumerStatefulWidget {
   const CatatinApp({super.key});
@@ -20,6 +29,8 @@ class CatatinApp extends ConsumerStatefulWidget {
 }
 
 class _CatatinAppState extends ConsumerState<CatatinApp> {
+  StreamSubscription<Uri?>? _widgetClicks;
+
   @override
   void initState() {
     super.initState();
@@ -34,6 +45,36 @@ class _CatatinAppState extends ConsumerState<CatatinApp> {
       ),
       fireImmediately: true,
     );
+    // Perbarui widget agenda layar utama setiap kali tugas, jadwal, bahasa, atau aksen berubah.
+    final widgetSync = WidgetSync(ref.read(homeWidgetGatewayProvider));
+    ref.listenManual<WidgetAgenda?>(
+      widgetAgendaProvider,
+      (_, agenda) => widgetSync.sync(agenda),
+      fireImmediately: true,
+    );
+    unawaited(_listenWidgetClicks());
+  }
+
+  /// Buka layar yang dituju bila aplikasi dibuka dari widget (mis. tombol "+" atau satu acara).
+  Future<void> _listenWidgetClicks() async {
+    if (!Platform.isAndroid) return;
+    try {
+      _openFromWidget(await HomeWidget.initiallyLaunchedFromHomeWidget());
+      _widgetClicks = HomeWidget.widgetClicked.listen(_openFromWidget);
+    } on Object catch (e) {
+      debugPrint('Klik widget tidak dipantau: $e');
+    }
+  }
+
+  void _openFromWidget(Uri? uri) {
+    final route = widgetLinkToRoute(uri);
+    if (route != null && mounted) ref.read(routerProvider).go(route);
+  }
+
+  @override
+  void dispose() {
+    _widgetClicks?.cancel();
+    super.dispose();
   }
 
   @override
